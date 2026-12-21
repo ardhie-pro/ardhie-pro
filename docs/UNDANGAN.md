@@ -2,6 +2,8 @@
 
 Timeless krem-sepia dipertahankan di `/original`, dengan foto kiri tetap dan kolom undangan kanan.
 
+Atas pilihan pengguna, kelima konsep baru juga memakai panel foto tetap di kiri dan kolom sempit di kanan yang dirancang seperti layar HP. Pada layar ponsel hanya kolom undangan yang ditampilkan. Konsep di dalam kolom kanan tetap berbeda: koran, taman, film, kartu pos, dan galeri seni. Sampul menyesuaikan tinggi layar agar tombol pembuka terlihat.
+
 | Jalur | Konsep | Komposisi |
 | --- | --- | --- |
 | `/original` | Timeless Original | Krem-sepia, dua panel seperti referensi yang disetujui |
