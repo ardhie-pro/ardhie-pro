@@ -1,91 +1,458 @@
-import{wedding as w}from'./config';
-import{concepts}from'./concept-config';
+import { wedding } from './config';
+import { concepts } from './concept-config';
+import {
+  panel, scrollHeights, filmChapters, passportTabs, newspaperCover, newspaper,
+  gardenCover, garden, cinemaCover, cinema, passportCover, passport,
+  museumCover, exhibit, type Layout, type Paint, type PhotoOptions, type TextOptions,
+} from './invitation-layouts';
 
-const id=Number(location.pathname.match(/\/([1-5])\/?$/)?.[1]||1),theme=concepts[id-1]||concepts[0],base=import.meta.env.BASE_URL;
-const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')!;
-for(const key of ['marginwidth','marginheight','leftmargin','topmargin'])document.body.setAttribute(key,'0');
-document.body.setAttribute('bgcolor',theme.bg);document.title=`Dane & Nadia — ${theme.name}`;
-canvas.setAttribute('aria-label',`Dane dan Nadia. Konsep ${theme.name}. Gunakan Tab untuk navigasi dan panah untuk membaca undangan.`);document.body.append(canvas);
-const photos=Array.from({length:4},(_,i)=>{const im=new Image();im.src=`${base}concepts/${id}/${i}.jpg`;return im;});
-const music=document.createElement('audio');music.hidden=true;music.src=`${base}music/${theme.music}`;music.loop=true;music.preload='auto';music.volume=.45;document.body.append(music);
-const channel=typeof BroadcastChannel==='function'?new BroadcastChannel('dane-nadia-music'):null;channel?.addEventListener('message',()=>music.pause());music.onplay=()=>channel?.postMessage('pause');addEventListener('pagehide',()=>music.pause());
-const video=document.createElement('video');video.src=`${base}media/ocean.mp4`;video.muted=true;video.loop=true;video.playsInline=true;
-const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let W=0,H=0,V=390,S=1,vh=0,mobile=true,left=0,panelWidth=0,heroH=0,storyH=0,eventH=0,galleryH=0,total=0,scroll=0,target=0,opened=false,focus='',last=0,clock=0;
-let storyY=0,eventY=0,galleryY=0,endY=0,toast='',toastUntil=0;
-const guest=(new URLSearchParams(location.search).get('kepada')||w.guest).slice(0,60);
-type Hit={x:number;y:number;w:number;h:number;run:()=>void};const hits=new Map<string,Hit>(),a11y=new Map<string,HTMLButtonElement>();
-function resize(){W=innerWidth;H=innerHeight-5;left=W>=850?Math.floor(W*.65):0;panelWidth=W-left;V=390;mobile=true;S=panelWidth/V;vh=H/S;canvas.width=W;canvas.height=H;heroH=vh;storyH=1050;eventH=840;galleryH=id===3?1600:1160;storyY=heroH;eventY=storyY+storyH;galleryY=eventY+eventH;endY=galleryY+galleryH;total=endY+550;target=Math.min(target,Math.max(0,total-vh));}
-resize();addEventListener('resize',resize);
-function fill(x:number,y:number,w:number,h:number,color:string|CanvasGradient,r=0,stroke?:string){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=color;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke();}}
-function text(s:string,x:number,y:number,size=16,color:string=theme.ink,align:CanvasTextAlign='center',font='serif',italic=false,bold=false){ctx.fillStyle=color;ctx.font=`${italic?'italic ':''}${bold?'700 ':''}${size}px ${font==='sans'?'Arial, sans-serif':'Georgia, serif'}`;ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillText(s,x,y);}
-function line(x:number,y:number,x2:number,y2:number,color:string=theme.ink,dash:number[]=[]){ctx.save();ctx.strokeStyle=color;ctx.lineWidth=1;ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x2,y2);ctx.stroke();ctx.restore();}
-function wrap(s:string,x:number,y:number,width:number,size=16,color:string=theme.ink,align:CanvasTextAlign='center',italic=false){ctx.font=`${italic?'italic ':''}${size}px Georgia, serif`;let row='',n=0;for(const word of s.split(' ')){const next=row?`${row} ${word}`:word;if(ctx.measureText(next).width>width&&row){text(row,x,y+n*size*1.6,size,color,align,'serif',italic);n++;row=word;}else row=next;}if(row)text(row,x,y+n*size*1.6,size,color,align,'serif',italic);return(n+1)*size*1.6;}
-function photo(i:number,x:number,y:number,w:number,h:number,shape='rect',mono=false,focal=.45){const m=ctx.getTransform(),top=m.transformPoint({x,y}),bottom=m.transformPoint({x:x+w,y:y+h});if(Math.max(top.y,bottom.y)<0||Math.min(top.y,bottom.y)>H)return;ctx.save();ctx.beginPath();if(shape==='oval')ctx.ellipse(x+w/2,y+h/2,w/2,h/2,0,0,Math.PI*2);else ctx.roundRect(x,y,w,h,shape==='arch'?[w/2,w/2,0,0]:0);ctx.clip();fill(x,y,w,h,theme.accent);const im=photos[i%4];if(im.complete&&im.naturalWidth){const z=Math.max(w/im.naturalWidth,h/im.naturalHeight);if(mono)ctx.filter='grayscale(1)';ctx.drawImage(im,x+(w-im.naturalWidth*z)/2,y+(h-im.naturalHeight*z)*focal,im.naturalWidth*z,im.naturalHeight*z);}ctx.restore();}
-function button(key:string,label:string,x:number,y:number,w:number,h:number,run:()=>void,bg:string=theme.ink,ink:string=theme.bg,r=0){const m=ctx.getTransform(),a=m.transformPoint({x,y}),b=m.transformPoint({x:x+w,y:y+h});hits.set(key,{x:a.x,y:a.y,w:b.x-a.x,h:b.y-a.y,run});if(!a11y.has(key)){const el=document.createElement('button');el.type='button';el.onclick=e=>{e.stopPropagation();hits.get(key)?.run();};el.onfocus=()=>{focus=key;if(key.startsWith('photo-'))go(galleryY+120);if(key==='rsvp')go(endY);if(key==='map'||key==='calendar')go(eventY+80);};el.onblur=()=>focus='';canvas.append(el);a11y.set(key,el);}a11y.get(key)!.textContent=label;if(a.y>H||b.y<0)return;fill(x,y,w,h,bg,r);text(label,x+w/2,y+h/2,13,ink,'center','sans');if(focus===key){ctx.strokeStyle=ink;ctx.lineWidth=2;ctx.strokeRect(x-3,y-3,w+6,h+6);}}
-function notify(s:string){toast=s;toastUntil=performance.now()+4000;}
-function go(y:number){if(opened)target=Math.max(0,Math.min(total-vh,y));}
-function open(){if(!opened){opened=true;void music.play().catch(()=>notify('Klik Putar musik untuk memulai.'));if(id===3&&!reduced)void video.play().catch(()=>{});}go(storyY-45);}
-function sprig(x:number,y:number,scale=1,flip=1){ctx.save();ctx.translate(x,y);ctx.scale(scale*flip,scale);ctx.strokeStyle=theme.accent;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,90);ctx.bezierCurveTo(20,20,-15,-40,25,-95);ctx.stroke();for(let i=0;i<8;i++){ctx.beginPath();ctx.ellipse(i%2?19:-4,65-i*22,8,25,i%2?.7:-.7,0,Math.PI*2);ctx.stroke();}ctx.restore();}
-function stamp(x:number,y:number,r:number,label:string){ctx.save();ctx.translate(x,y);ctx.rotate(-.18);ctx.strokeStyle=theme.accent;ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.arc(0,0,r-7,0,Math.PI*2);ctx.stroke();text(label,0,-9,14,theme.accent,'center','sans',false,true);text('15 AUG 2027',0,14,10,theme.accent,'center','sans');ctx.restore();}
-function sidebar(){
- if(!left)return;
- photo(0,0,0,left,H,'rect',id===1,id===5?.14:.58);
- const grad=ctx.createLinearGradient(0,0,0,H);grad.addColorStop(0,id===2?'#102f2040':id===4?'#164e5733':'#00000033');grad.addColorStop(.4,'#00000045');grad.addColorStop(1,id===5?'#102f83d9':id===2?'#173825d9':'#000000c9');fill(0,0,left,H,grad);
- if(id===1){fill(25,20,left-50,61,'#f2efe6');text('THE WEDDING POST',left/2,51,Math.min(36,left*.055),'#23211e');line(25,86,left-25,86,'#f2efe6');text('The wedding of',left/2,H*.44,18,'#fff9ed');text(w.couple,left/2,H*.53,Math.min(62,left*.085),'#fff9ed');text('SPECIAL EDITION / A LOVE WORTH TELLING',left/2,H*.64,11,'#fff9ed','center','sans');}
- if(id===2){line(25,22,left-25,22,'#d8d6b7');line(25,H-21,left-25,H-21,'#d8d6b7');sprig(65,H*.33,1.1);sprig(left-65,H*.68,1.1,-1);text('THE SECRET GARDEN',left/2,H*.32,13,'#faf6e7','center','sans');text(w.couple,left/2,H*.49,Math.min(65,left*.087),'#faf6e7','center','serif',true);text('A love in full bloom',left/2,H*.61,23,'#faf6e7','center','serif',true);}
- if(id===3){text('A FILM CALLED FOREVER',48,45,12,'#eee2c9','left','sans');line(48,70,left-48,70,'#eee2c955');text('Dane',48,H*.46,Math.min(90,left*.13),'#f2eadb','left','sans',false,true);text('& Nadia',48,H*.46+Math.min(95,left*.14),Math.min(90,left*.13),'#f2eadb','left','sans',false,true);text('ONE LOVE. A LIFETIME OF SCENES.',48,H-85,11,'#e6d3b0','left','sans');}
- if(id===4){text('A POSTCARD FROM BALI',left/2,45,12,'#fff6e7','center','sans');text('Our next great',left/2,H*.39,Math.min(43,left*.065),'#fff6e7','center','serif',true);text('adventure.',left/2,H*.49,Math.min(77,left*.1),'#fff6e7');text(w.couple,left/2,H*.64,31,'#fff6e7');stamp(left-95,H-110,47,'BALI');}
- if(id===5){fill(28,25,145,29,'#eeed74');text('THE ART OF US',100,40,11,'#193ecb','center','sans',false,true);text('DANE',45,H*.4,Math.min(105,left*.145),'#f4f0e3','left','sans',false,true);text('NADIA.',45,H*.4+Math.min(113,left*.15),Math.min(105,left*.145),'#f4f0e3','left','sans',false,true);text('TWO ORIGINALS. ONE EXTRAORDINARY STORY.',48,H-87,11,'#eeed74','left','sans');}
+const id = Number(location.pathname.match(/\/([1-5])\/?$/)?.[1] || 1);
+const theme = concepts[id-1];
+const base = import.meta.env.BASE_URL;
+const guest = (new URLSearchParams(location.search).get('kepada') || wedding.guest).slice(0, 65);
+const prefersReducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const canvas = document.createElement('canvas');
+const ctx = canvas.getContext('2d')!;
+const covers = [newspaperCover, gardenCover, cinemaCover, passportCover, museumCover];
+const length = id === 1 || id === 2 || id === 5 ? scrollHeights[id] : 0;
+const toolbarHeight = 47;
+
+for (const attribute of ['marginwidth','marginheight','leftmargin','topmargin']) document.body.setAttribute(attribute,'0');
+document.body.setAttribute('bgcolor', theme.bg);
+document.title = wedding.couple + ' — ' + theme.name;
+document.querySelector('meta[name="theme-color"]')?.setAttribute('content',theme.bg);
+canvas.setAttribute('aria-label', theme.name + '. Undangan pernikahan Dane dan Nadia.');
+document.body.append(canvas);
+
+const photos = Array.from({length: 4}, (_, index) => {
+  const image = new Image();
+  image.src = base + 'concepts/' + id + '/' + index + '.jpg';
+  return image;
+});
+const music = document.createElement('audio');
+music.hidden = true;
+music.src = base + 'music/' + theme.music;
+music.loop = true;
+music.preload = 'metadata';
+music.volume = .45;
+document.body.append(music);
+const musicChannel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('dane-nadia-music') : null;
+musicChannel?.addEventListener('message', () => music.pause());
+music.addEventListener('play', () => musicChannel?.postMessage('pause-other-themes'));
+
+const video = document.createElement('video');
+if (id === 3) video.src = base + 'media/ocean.mp4';
+video.preload = 'none';
+video.muted = true;
+video.loop = true;
+video.playsInline = true;
+addEventListener('pagehide', () => {music.pause(); video.pause();});
+
+let width = 0, height = 0, sidebarWidth = 0, panelX = 0, panelScale = 1, contentHeight = 0;
+let scroll = 0, scrollTarget = 0, opened = false, chapter = 0, passportTab = 0, selectedPhoto = 0;
+let focused = '', toast = '', toastUntil = 0, lastFrame = 0;
+
+type Hit = {
+  x: number; y: number; right: number; bottom: number;
+  action: () => void; label: string; toolbar: boolean;
+};
+const hits = new Map<string, Hit>();
+const controls = new Map<string, HTMLButtonElement>();
+let drawingToolbar = false;
+
+function resize() {
+  width = innerWidth;
+  height = innerHeight - 5;
+  sidebarWidth = width >= 810 ? width - Math.min(520, Math.max(340, Math.round(width * .35))) : 0;
+  const available = width - sidebarWidth;
+  panelScale = Math.min(available / panel, (height - toolbarHeight) / 435);
+  panelX = sidebarWidth + (available - panel * panelScale) / 2;
+  contentHeight = (height - toolbarHeight) / panelScale;
+  // Canvas dimensions match pointer coordinates without CSS sizing.
+  canvas.width = width;
+  canvas.height = height;
+  ctx.imageSmoothingQuality = 'high';
+  jump(scrollTarget);
 }
-function hero(y:number){
- const h=heroH;
- fill(0,y,V,h,theme.bg);
- if(id===1){
-  text('VOL. 01 — THE FOREVER EDITION',V/2,y+h*.055,9,theme.ink,'center','sans');line(22,y+h*.09,V-22,y+h*.09);
-  text('The Wedding Post',V/2,y+h*.145,34);line(22,y+h*.205,V-22,y+h*.205);text('DANE & NADIA ARE GETTING MARRIED',V/2,y+h*.242,10,theme.ink,'center','sans');
-  photo(0,22,y+h*.28,V-44,h*.365,'rect',true);text('A love worth telling.',V/2,y+h*.718,28,theme.ink,'center','serif',true);text(w.dateLabel,V/2,y+h*.785,12);button('open',opened?'Baca kisah kami  ↓':'Buka edisi bahagia  →',66,y+h-64,V-132,40,open);
- }else if(id===2){
-  text('THE SECRET GARDEN',V/2,y+h*.065,11,theme.ink,'center','sans');sprig(32,y+h*.43,.65);sprig(V-32,y+h*.43,.65,-1);photo(0,94,y+h*.13,202,h*.425,'arch');text('A love in bloom.',V/2,y+h*.634,32,theme.ink,'center','serif',true);text(w.couple,V/2,y+h*.725,31);text(w.dateLabel,V/2,y+h*.795,11);button('open',opened?'Masuki cerita kami  ↓':'Masuk ke taman cinta  →',72,y+h-56,V-144,37,open,theme.ink,theme.bg,22);
- }else if(id===3){
-  photo(0,0,y,V,h);const grad=ctx.createLinearGradient(0,y,0,y+h);grad.addColorStop(0,'#00000055');grad.addColorStop(.4,'#00000022');grad.addColorStop(1,'#000000ed');fill(0,y,V,h,grad);text('A FILM CALLED FOREVER',V/2,y+h*.075,10,'#ecdfc5','center','sans');line(24,y+h*.12,V-24,y+h*.12,'#ffffff55');
-  const title=Math.min(66,h*.125);text('Dane',25,y+h*.46,title,'#f5eddd','left','sans',false,true);text('& Nadia',25,y+h*.46+title,title,'#f5eddd','left','sans',false,true);text('ONE LOVE. A LIFETIME OF SCENES.',25,y+h*.46+title+49,9,'#e1cda9','left','sans');button('open',opened?'Lanjutkan kisah  ▶':'▶  Putar cerita kami',25,y+h-69,215,41,open,'#f1e7d1','#151515',23);
- }else if(id===4){
-  for(let i=0;i<5;i++){ctx.strokeStyle='#164e5713';ctx.beginPath();ctx.ellipse(V/2,y+h*.5,V*.58,45+i*60,0,0,Math.PI*2);ctx.stroke();}text('A POSTCARD FROM US',V/2,y+h*.055,9,theme.ink,'center','sans');text('Our next great',V/2,y+h*.116,28,theme.ink,'center','serif',true);text('adventure.',V/2,y+h*.195,37);
-  const ph=h*.42,py=y+h*.47;ctx.save();ctx.translate(V/2,py);ctx.rotate(-.065);fill(-113,-ph/2,226,ph,'#fffaf0');photo(0,-102,-ph/2+11,204,ph-40);text('a lifetime with you',0,ph/2-15,15,theme.ink,'center','serif',true);ctx.restore();stamp(316,y+h*.65,36,'BALI');
-  const ty=y+h-108;fill(20,ty,V-40,88,'#fffaf0',5);line(252,ty+8,252,ty+79,theme.accent,[4,4]);text('DANE → NADIA',35,ty+29,19,theme.ink,'left','sans',false,true);text('DESTINATION: FOREVER',35,ty+59,8,theme.ink,'left','sans');button('open',opened?'Itinerary  ↓':'Boarding  →',264,ty+23,94,39,open,theme.accent,'#fffaf0',3);
- }else{
-  fill(0,y,V,h*.345,'#193ecb');ctx.beginPath();ctx.arc(V-18,y+h*.07,52,0,Math.PI*2);ctx.fillStyle='#eeed74';ctx.fill();text('THE ART OF US',22,y+h*.047,10,'#f4f0e3','left','sans');const fs=Math.min(68,h*.14);text('DANE',23,y+h*.145,fs,'#f4f0e3','left','sans',false,true);text('NADIA.',23,y+h*.145+fs,fs,'#f4f0e3','left','sans',false,true);
-  const px=22,py=y+h*.39,pw=V-44,ph=h*.32;photo(0,px,py,pw*.66,ph,'rect',false,.12);photo(1,px+pw*.70,py,pw*.30,ph*.47);photo(2,px+pw*.70,py+ph*.53,pw*.30,ph*.47);text('TWO ORIGINALS. ONE STORY.',V/2,y+h*.78,10,theme.ink,'center','sans',false,true);button('open',opened?'Jelajahi kisah kami  ↓':'Your invitation awaits  →',35,y+h-68,V-70,42,open,'#eeed74','#193ecb');
- }
+resize();
+addEventListener('resize', resize);
+
+function box(x:number,y:number,w:number,h:number,paint:Paint,radius=0,stroke?:string) {
+  ctx.beginPath();
+  ctx.roundRect(x,y,w,h,radius);
+  ctx.fillStyle = paint;
+  ctx.fill();
+  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke();}
+}
+function circle(x:number,y:number,radius:number,paint:string,stroke?:string) {
+  ctx.beginPath();
+  ctx.arc(x,y,radius,0,Math.PI*2);
+  ctx.fillStyle=paint;
+  ctx.fill();
+  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke();}
+}
+function line(x1:number,y1:number,x2:number,y2:number,color:string,dashes:number[] = []) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.setLineDash(dashes);
+  ctx.beginPath();
+  ctx.moveTo(x1,y1);
+  ctx.lineTo(x2,y2);
+  ctx.stroke();
+  ctx.restore();
+}
+function gradient(y:number,h:number,top:string,bottom:string) {
+  const paint = ctx.createLinearGradient(0,y,0,y+h);
+  paint.addColorStop(0,top);
+  paint.addColorStop(1,bottom);
+  return paint;
+}
+function font(size:number,options:TextOptions) {
+  const families = { sans:'Arial, sans-serif', serif:'Georgia, serif', mono:'Consolas, monospace' };
+  return (options.italic ? 'italic ' : '') + (options.bold ? '700 ' : '') + size + 'px ' + families[options.font || 'serif'];
+}
+function text(value:string,x:number,y:number,size:number,color:string,options:TextOptions = {}) {
+  ctx.font=font(size,options);
+  ctx.fillStyle=color;
+  ctx.textAlign=options.align || 'center';
+  ctx.textBaseline='middle';
+  if(options.maxWidth) ctx.fillText(value,x,y,options.maxWidth);
+  else ctx.fillText(value,x,y);
+}
+function paragraph(value:string,x:number,y:number,maxWidth:number,size:number,color:string,options:TextOptions = {}) {
+  ctx.font=font(size,options);
+  let row='', offset=0;
+  for(const word of value.split(' ')){
+    const candidate=row ? row+' '+word : word;
+    if(row && ctx.measureText(candidate).width > maxWidth){
+      text(row,x,y+offset,size,color,options);
+      row=word;
+      offset+=size*1.5;
+    }else row=candidate;
+  }
+  if(row) text(row,x,y+offset,size,color,options);
+}
+function photo(index:number,x:number,y:number,w:number,h:number,options:PhotoOptions = {}) {
+  const top=ctx.getTransform().transformPoint({x,y}).y;
+  if(top > height || top+h*ctx.getTransform().d < 0) return;
+  ctx.save();
+  ctx.beginPath();
+  if(options.shape==='circle') ctx.ellipse(x+w/2,y+h/2,w/2,h/2,0,0,Math.PI*2);
+  else ctx.roundRect(x,y,w,h,options.shape==='arch' ? [w/2,w/2,0,0] : 0);
+  ctx.clip();
+  box(x,y,w,h,theme.accent);
+  const image=photos[index];
+  if(image.complete && image.naturalWidth) {
+    const zoom=Math.max(w/image.naturalWidth,h/image.naturalHeight);
+    if(options.mono) ctx.filter='grayscale(1)';
+    ctx.drawImage(image,x+(w-image.naturalWidth*zoom)/2,
+      y+(h-image.naturalHeight*zoom)*(options.position ?? .45),image.naturalWidth*zoom,image.naturalHeight*zoom);
+  }
+  ctx.restore();
+}
+function motionFrame(x:number,y:number,w:number,h:number) {
+  photo(1,x,y,w,h,{position:.3});
+  if(video.readyState < 2 || video.paused) return;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x,y,w,h);
+  ctx.clip();
+  const zoom=Math.max(w/video.videoWidth,h/video.videoHeight);
+  ctx.drawImage(video,x+(w-video.videoWidth*zoom)/2,y+(h-video.videoHeight*zoom)/2,
+    zoom*video.videoWidth,zoom*video.videoHeight);
+  ctx.restore();
 }
 
-function story(y:number){fill(0,y,V,storyH,theme.bg);const pad=mobile?26:64;
- if(id===1){text('01 / THE LOVE STORY',pad,y+50,12,theme.ink,'left','sans');line(pad,y+76,V-pad,y+76);text('Two people. One headline.',V/2,y+132,mobile?29:58);if(mobile){photo(1,26,y+190,V-52,330,'rect',true);wrap('Dari sebuah pertemuan sederhana, kami menemukan alasan untuk berjalan bersama. Kini, kami siap menulis babak baru.',V/2,y+565,V-62,18);text(w.couple,V/2,y+775,38,theme.ink,'center','serif',true);wrap('Dengan doa keluarga dan sahabat, kisah ini menjadi halaman yang paling kami nantikan.',V/2,y+846,V-62,16);}else{photo(1,pad,y+205,350,470,'rect',true);const x=V*.4;text('A chance meeting,',x,y+246,42,theme.ink,'left');text('a lifelong story.',x,y+299,42,theme.ink,'left','serif',true);wrap('Dari sebuah pertemuan sederhana, kami menemukan alasan untuk berjalan bersama. Kini, kami siap menulis babak baru dengan cinta yang tumbuh setiap hari.',x,y+372,V*.49,19,theme.ink,'left');line(x,y+509,V-pad,y+509);text('DANE',x,y+555,25,theme.ink,'left');text('NADIA',x+290,y+555,25,theme.ink,'left');text(w.groomParents,x,y+596,13,theme.ink,'left');text(w.brideParents,x+290,y+596,13,theme.ink,'left');}}
- else if(id===2){sprig(pad,y+150,.8);sprig(V-pad,y+150,.8,-1);text('Rooted in love.',V/2,y+83,mobile?36:59,theme.ink,'center','serif',true);wrap('Kami tumbuh melalui musim yang berbeda, lalu memilih berakar di tempat yang sama.',V/2,y+151,mobile?V-70:650,17);if(mobile){photo(1,91,y+242,208,290,'arch');text('Dane',V/2,y+578,35);photo(2,91,y+655,208,265,'arch');text('Nadia',V/2,y+966,35);}else{photo(1,V*.2,y+250,280,380,'arch');photo(2,V*.57,y+320,280,380,'arch');text('Dane',V*.2+140,y+679,38);text(w.groomParents,V*.2+140,y+722,14);text('Nadia',V*.57+140,y+747,38);text(w.brideParents,V*.57+140,y+790,14);text('&',V/2,y+523,57,theme.accent,'center','serif',true);}}
- else if(id===3){text('CHAPTER 01 / THE BEGINNING',pad,y+56,11,theme.accent,'left','sans');photo(1,pad,y+115,mobile?V-pad*2:V*.56,mobile?380:540);if(mobile){text('Some things are',pad,y+555,35,theme.ink,'left');text('meant to be.',pad,y+600,35,theme.accent,'left','serif',true);wrap('Di antara banyak jalan, kita menemukan satu arah. Di antara banyak cerita, kita memilih untuk menjadi kita.',pad,y+680,V-pad*2,17,theme.ink,'left');text('DANE  +  NADIA',pad,y+891,24,theme.ink,'left','sans');}else{const x=V*.67;text('Some things',x,y+229,48,theme.ink,'left');text('are meant',x,y+288,48,theme.ink,'left');text('to be.',x,y+347,48,theme.accent,'left','serif',true);wrap('Di antara banyak jalan, kita menemukan satu arah. Di antara banyak cerita, kita memilih untuk menjadi kita.',x,y+444,V*.26,17,theme.ink,'left');text('STARRING DANE + NADIA',pad,y+729,31,theme.ink,'left','sans');text('A lifetime production / With the blessing of our families',pad,y+789,14,theme.accent,'left');}}
- else if(id===4){text('THE JOURNEY SO FAR',V/2,y+60,12,theme.ink,'center','sans');text('Everywhere, with you.',V/2,y+119,mobile?31:60,theme.ink,'center','serif',true);const stops=[['2022','First hello','Sebuah pertemuan menjadi awal petualangan.'],['2025','A little closer','Banyak perjalanan, satu tempat pulang.'],['2027','The next chapter','Kini, kami memilih selamanya.']];if(mobile){line(54,y+226,54,y+779,theme.accent,[5,6]);stops.forEach(([year,title,copy],i)=>{const yy=y+250+i*210;fill(45,yy-9,18,18,theme.accent,9);text(year,88,yy,13,theme.accent,'left','sans');text(title,88,yy+44,29,theme.ink,'left');wrap(copy,88,yy+94,V-116,16,theme.ink,'left');});stamp(290,y+940,50,'D + N');}else{line(170,y+290,V-170,y+290,theme.accent,[5,6]);stops.forEach(([year,title,copy],i)=>{const xx=190+i*410;fill(xx-9,y+281,18,18,theme.accent,9);text(year,xx,y+236,15,theme.accent,'center','sans');text(title,xx,y+352,34);wrap(copy,xx,y+409,270,18);});photo(1,V/2-200,y+506,400,220);stamp(V-130,y+626,60,'TOGETHER');}}
- else{const col=mobile?V-48:V*.43;fill(0,y,V,storyH,theme.bg);text('01',pad,y+79,74,theme.ink,'left','sans',false,true);text('THE TWO ORIGINALS',mobile?pad+104:V*.24,y+79,mobile?13:20,theme.ink,'left','sans');if(mobile){photo(1,24,y+156,V-48,382);text('Dane + Nadia',24,y+594,40,theme.ink,'left','sans',false,true);wrap('Tidak ada kisah yang serupa. Tidak ada cinta yang sama. Ini adalah karya kami: sebuah hidup yang dipilih untuk dijalani bersama.',24,y+677,V-48,19,theme.ink,'left');fill(24,y+939,140,45,theme.accent);text('EST. 2027',94,y+962,13,theme.ink,'center','sans');}else{photo(1,V*.5,y+54,V*.44,590);text('Dua pribadi.',pad,y+245,55,theme.ink,'left','sans',false,true);text('Satu karya.',pad,y+313,55,theme.ink,'left','sans',false,true);wrap('Tidak ada kisah yang serupa. Tidak ada cinta yang sama. Ini adalah karya kami: sebuah hidup yang dipilih untuk dijalani bersama.',pad,y+416,col-60,21,theme.ink,'left');fill(pad,y+637,140,45,theme.accent);text('EST. 2027',pad+70,y+660,13,theme.ink,'center','sans');}}
+function button(key:string,label:string,x:number,y:number,w:number,h:number,action:()=>void,background:string,foreground:string,radius=0) {
+  const matrix = ctx.getTransform();
+  const start = matrix.transformPoint({x,y});
+  const end = matrix.transformPoint({x:x+w,y:y+h});
+  hits.set(key,{x:start.x,y:start.y,right:end.x,bottom:end.y,action,label,toolbar:drawingToolbar});
+  if(end.y < 0 || start.y > height) return;
+  box(x,y,w,h,background,radius);
+  text(label,x+w/2,y+h/2,12,foreground,{font:'sans',maxWidth:w-14});
+  if(focused===key){
+    ctx.strokeStyle=foreground;
+    ctx.lineWidth=2;
+    ctx.strokeRect(x+2,y+2,w-4,h-4);
+  }
 }
-function saveDate(){const a=document.createElement('a'),fmt=(d:Date)=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');const start=new Date(w.date),end=new Date(start.getTime()+6*3600000);const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Dane Nadia//Wedding//ID','BEGIN:VEVENT','UID:dane-nadia@wedding.local',`DTSTAMP:${fmt(new Date())}`,`DTSTART:${fmt(start)}`,`DTEND:${fmt(end)}`,`SUMMARY:Pernikahan Dane dan Nadia`,`LOCATION:${w.venue} - ${w.address}`,'END:VEVENT','END:VCALENDAR'];a.href=URL.createObjectURL(new Blob([ics.join('\r\n')],{type:'text/calendar;charset=utf-8'}));a.download='dane-nadia.ics';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
-function events(y:number){fill(0,y,V,eventH,id===5?'#193ecb':theme.bg);const ink=id===5?'#f4f0e3':theme.ink;const pad=mobile?25:64;text(theme.section,V/2,y+43,12,ink,'center','sans');text(id===4?'Meet us in Bali.':'Save the date.',V/2,y+100,mobile?35:58,ink,'center','serif',id===2||id===4);text(w.dateLabel,V/2,y+160,16,ink);
- for(let i=0;i<2;i++){const xx=mobile?pad:pad+i*((V-pad*2-24)/2+24),yy=y+215+(mobile?i*217:0),cw=mobile?V-pad*2:(V-pad*2-24)/2,ch=mobile?195:230;const bg=id===3?'#191919':id===5?(i?'#f4f0e3':'#eeed74'):id===4?'#fff9e9':theme.bg;fill(xx,yy,cw,ch,bg,id===4?9:id===2?Math.min(70,cw/5):0,id===5?undefined:theme.ink);if(id===4)line(xx+cw*.72,yy+15,xx+cw*.72,yy+ch-15,theme.accent,[4,4]);const fg=id===5?'#193ecb':theme.ink;if(id===1)text(i?'02 / CELEBRATION':'01 / THE VOWS',xx+24,yy+31,11,fg,'left','sans');if(id===3)text(i?'TICKET 02 / THE CELEBRATION':'TICKET 01 / THE VOWS',xx+24,yy+29,10,theme.accent,'left','sans');text(i?'Resepsi':'Akad Nikah',xx+cw/2,yy+76,mobile?31:39,fg);text(i?w.reception:w.akad,xx+cw/2,yy+123,15,fg);text(w.venue,xx+cw/2,yy+160,15,fg);}
- const by=y+(mobile?710:505);button('map','Lihat lokasi  ↗',V/2-(mobile?151:201),by,mobile?143:190,44,()=>window.open(w.mapUrl,'_blank','noopener,noreferrer'),id===5?'#eeed74':theme.ink,id===5?'#193ecb':theme.bg,id===2?25:0);button('calendar','Simpan tanggal  ↓',V/2+8,by,mobile?143:190,44,saveDate,id===5?'#f4f0e3':theme.ink,id===5?'#193ecb':theme.bg,id===2?25:0);
+function syncControls() {
+  for(const [key,hit] of hits) {
+    let element = controls.get(key);
+    if(!element) {
+      element=document.createElement('button');
+      element.type='button';
+      element.onclick = event => {
+        event.stopPropagation();
+        hits.get(key)?.action();
+      };
+      element.onfocus = () => {
+        focused=key;
+        const current = hits.get(key);
+        if(!current || current.toolbar || !length || !opened) return;
+        if(current.y < 0 || current.bottom > height-toolbarHeight) {
+          jump(scroll + current.y/panelScale - 34);
+        }
+      };
+      element.onblur = () => {focused='';};
+      controls.set(key,element);
+      canvas.append(element);
+    }
+    if(element.textContent!==hit.label) element.textContent=hit.label;
+    element.hidden=false;
+  }
+  for(const [key,element] of controls) if(!hits.has(key)) element.hidden=true;
 }
-function lightbox(i:number){const im=photos[i];if(!im.complete||!im.naturalWidth)return;const d=document.createElement('dialog'),el=document.createElement('img');el.src=im.src;el.alt=`Foto contoh pengantin, konsep ${theme.name}`;const z=Math.min((W-90)/im.naturalWidth,(H-140)/im.naturalHeight,1);el.width=Math.floor(im.naturalWidth*z);el.height=Math.floor(im.naturalHeight*z);const p=document.createElement('p');p.textContent='Foto contoh / Pexels';const b=document.createElement('button');b.textContent='Tutup foto';b.onclick=()=>d.close();d.append(el,p,b);d.onclose=()=>d.remove();document.body.append(d);d.showModal();}
-function gallery(y:number){fill(0,y,V,galleryH,theme.bg);text(id===1?'THE PHOTO COLUMN':id===3?'SELECTED SCENES':id===4?'SOUVENIRS & SNAPSHOTS':id===5?'THE PERMANENT COLLECTION':'MOMENTS IN BLOOM',V/2,y+47,12,theme.ink,'center','sans');text(id===1?'A story in pictures.':id===3?'Frames of forever.':id===4?'Wish you were here.':id===5?'The gallery of us.':'Our little garden.',V/2,y+111,mobile?33:58,theme.ink,'center','serif',id===2||id===4);
- for(let i=0;i<4;i++){let x=0,yy=0,pw=0,ph=0;
-  if(id===3){x=mobile?18:90;yy=y+180+i*(mobile?340:285);pw=V-x*2;ph=mobile?305:250;photo(i,x,yy,pw,ph);fill(x,yy+ph-48,pw,48,'#000000bb');text(`SCENE ${String(i+1).padStart(2,'0')} / DANE & NADIA`,x+20,yy+ph-24,11,theme.ink,'left','sans');}
-  else{const gap=mobile?16:25,pad=mobile?20:64;pw=(V-pad*2-gap)/2;ph=mobile?415:340;x=pad+(i%2)*(pw+gap);yy=y+185+Math.floor(i/2)*(ph+60);
-   if(id===4){ctx.save();ctx.translate(x+pw/2,yy+ph/2);ctx.rotate(i%2?.035:-.035);fill(-pw/2-7,-ph/2-7,pw+14,ph+40,'#fffaf0');photo(i,-pw/2,-ph/2,pw,ph);text(['dear you,','with love,','our forever,','Bali, 2027'][i],0,ph/2+20,mobile?14:20,theme.ink,'center','serif',true);ctx.restore();}
-   else{photo(i,x,yy,pw,ph,id===2?'arch':'rect',id===1);if(id===5){fill(x,yy+ph-49,pw,49,'#eeed74');text(`${String(i+1).padStart(2,'0')} / A MOMENT TO KEEP`,x+14,yy+ph-24,mobile?9:12,theme.ink,'left','sans');}else if(id===1)text(`FIG. ${i+1} — OUR FOREVER EDITION`,x,yy+ph+24,mobile?8:11,theme.ink,'left','sans');}}
-  button(`photo-${i}`,'⊕',x+pw-42,yy+ph-41,32,31,()=>lightbox(i),id===3?'#111111cc':theme.ink,theme.bg,16);const m=ctx.getTransform(),p=m.transformPoint({x,y:yy});hits.set(`image-${i}`,{x:p.x,y:p.y,w:pw*S,h:ph*S,run:()=>lightbox(i)});
- }
+function notify(message:string) {
+  toast=message;
+  toastUntil=performance.now()+4200;
 }
-function response(){if(document.querySelector('dialog'))return;const d=document.createElement('dialog'),form=document.createElement('form'),h=document.createElement('h2');h.textContent='Untuk Dane & Nadia';form.method='dialog';const note=document.createElement('p');note.textContent='Konfirmasi dan ucapan demo disimpan di browser ini.';form.append(h,note);const name=document.createElement('input');name.placeholder='Nama Anda';name.required=true;name.maxLength=70;const nl=document.createElement('label');nl.textContent='Nama ';nl.append(name);form.append(nl,document.createElement('br'),document.createElement('br'));const attendance=document.createElement('select');for(const value of ['Hadir','Tidak hadir','Masih menunggu']){const op=document.createElement('option');op.textContent=value;attendance.append(op);}const al=document.createElement('label');al.textContent='Kehadiran ';al.append(attendance);form.append(al,document.createElement('br'),document.createElement('br'));const message=document.createElement('textarea');message.placeholder='Ucapan & doa';message.rows=4;message.cols=28;message.maxLength=500;const ml=document.createElement('label');ml.textContent='Ucapan ';ml.append(message);const submit=document.createElement('button');submit.type='submit';submit.textContent='Simpan';const close=document.createElement('button');close.type='button';close.textContent='Batal';close.onclick=()=>d.close();form.append(ml,document.createElement('br'),document.createElement('br'),submit,document.createTextNode(' '),close);name.oninput=()=>name.setCustomValidity('');form.onsubmit=e=>{e.preventDefault();if(!name.value.trim()){name.setCustomValidity('Isi nama terlebih dahulu.');name.reportValidity();return;}try{const data=JSON.parse(localStorage.getItem('dane-nadia-responses')||'[]');data.push({name:name.value.trim(),attendance:attendance.value,message:message.value,theme:theme.name,time:new Date().toISOString()});localStorage.setItem('dane-nadia-responses',JSON.stringify(data));d.close();notify('Terima kasih. Jawaban demo tersimpan.');}catch{note.textContent='Jawaban belum tersimpan. Penyimpanan browser tidak tersedia.';}};d.append(form);d.onclose=()=>d.remove();document.body.append(d);d.showModal();}
-function ending(y:number){fill(0,y,V,total-endY,theme.bg);line(mobile?25:64,y+24,V-(mobile?25:64),y+24);text(id===1?'BE PART OF OUR NEXT CHAPTER':id===3?'YOUR SEAT IS RESERVED':id===4?'SEE YOU AT THE DESTINATION':'WITH LOVE, DANE & NADIA',V/2,y+74,mobile?10:13,theme.ink,'center','sans');text(id===4?'Let’s make memories.':'Sampai jumpa di hari bahagia.',V/2,y+144,mobile?27:48,theme.ink,'center','serif',id===2||id===4);text(`Kepada Yth. ${guest}`,V/2,y+208,mobile?12:16);button('rsvp','Konfirmasi kehadiran & ucapan  ↗',V/2-(mobile?153:190),y+254,mobile?306:380,46,response,theme.ink,theme.bg,id===2?24:0);text(w.couple,V/2,y+350,mobile?33:42,theme.ink,'center',id===5?'sans':'serif',id===2);text(`${theme.name} / Foto contoh: Pexels`,V/2,y+(mobile?440:389),10,theme.ink,'center','sans');}
-function choose(){if(document.querySelector('dialog'))return;const d=document.createElement('dialog'),h=document.createElement('h2');h.textContent='Pilih konsep Dane & Nadia';d.append(h);const list=[{id:'original',name:'Timeless Original — krem sepia'},...concepts.map(c=>({id:String(c.id),name:c.name}))];for(const item of list){const p=document.createElement('p'),b=document.createElement('button');b.textContent=`${item.id==='original'?'Original':item.id}. ${item.name}`;b.onclick=()=>location.href=`${base}${item.id}`;p.append(b);d.append(p);}const close=document.createElement('button');close.textContent='Tutup';close.onclick=()=>d.close();d.append(close);d.onclose=()=>d.remove();document.body.append(d);d.showModal();}
-function toolbar(){ctx.save();const width=mobile?117:190;button('themes',mobile?`${id} / 5 · Konsep  ▾`:`${id} / 5 · ${theme.name}  ▾`,12,H-43,width,31,choose,theme.ink,theme.bg,16);if(opened)button('music',music.paused?'♫ Putar musik':'♫ Jeda musik',W-129,H-43,117,31,()=>{if(music.paused)void music.play().catch(()=>notify('Musik belum dapat diputar.'));else music.pause();},theme.ink,theme.bg,16);ctx.restore();}
-function render(now:number){requestAnimationFrame(render);if(document.hidden||now-last<33)return;last=now;if(!reduced)clock=now;scroll=reduced?target:scroll+(target-scroll)*.16;hits.clear();ctx.clearRect(0,0,W,H);sidebar();ctx.save();ctx.beginPath();ctx.rect(left,0,panelWidth,H);ctx.clip();ctx.translate(left,0);ctx.scale(S,S);hero(-scroll);story(storyY-scroll);events(eventY-scroll);gallery(galleryY-scroll);ending(endY-scroll);ctx.restore();if(!opened){for(const key of hits.keys())if(key!=='open')hits.delete(key);for(const [key,b]of a11y)b.tabIndex=key==='open'?0:-1;}else for(const [key,b]of a11y)b.tabIndex=0;toolbar();if(toast&&now<toastUntil){const tw=Math.min(panelWidth-20,360);fill(left+(panelWidth-tw)/2,H-96,tw,38,theme.ink,8);text(toast,left+panelWidth/2,H-77,11,theme.bg,'center','sans');}}
-canvas.onclick=e=>{if(e.target!==canvas)return;const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;for(const hit of [...hits.values()].reverse())if(x>=hit.x&&x<=hit.x+hit.w&&y>=hit.y&&y<=hit.y+hit.h){hit.run();break;}};
-canvas.addEventListener('wheel',e=>{e.preventDefault();go(target+e.deltaY/S);},{passive:false});let touchY=0;canvas.addEventListener('touchstart',e=>{touchY=e.touches[0].clientY;},{passive:true});canvas.addEventListener('touchmove',e=>{e.preventDefault();go(target+(touchY-e.touches[0].clientY)/S);touchY=e.touches[0].clientY;},{passive:false});addEventListener('keydown',e=>{if(document.querySelector('dialog'))return;const amount:Record<string,number>={ArrowDown:90,ArrowUp:-90,PageDown:vh*.8,PageUp:-vh*.8};if(e.key in amount){e.preventDefault();go(target+amount[e.key]);}if(e.key==='Home')go(0);if(e.key==='End')go(total);});requestAnimationFrame(render);
+function jump(position:number) {
+  const maxScroll = opened ? Math.max(0,length-contentHeight) : 0;
+  scrollTarget=Math.max(0,Math.min(maxScroll,position));
+}
+function playMusic() {
+  void music.play().catch(() => notify('Tekan Putar musik untuk mencoba lagi.'));
+}
+function open() {
+  opened=true;
+  scroll=0;
+  jump(0);
+  playMusic();
+  if(id===3 && !prefersReducedMotion.matches) void video.play().catch(() => {});
+}
+function changeChapter(index:number) {
+  chapter = Math.max(0,Math.min(filmChapters.length-1,index));
+  if(chapter===0 && !prefersReducedMotion.matches) void video.play().catch(() => {});
+  else video.pause();
+}
+function map() {
+  window.open(wedding.mapUrl,'_blank','noopener,noreferrer');
+}
+function calendar() {
+  const start = new Date(wedding.date);
+  const end = new Date(start.getTime()+6*3600000);
+  const format = (date:Date) => date.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
+  const body = [
+    'BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Dane Nadia//Wedding//ID',
+    'BEGIN:VEVENT','UID:dane-nadia@wedding.local','DTSTAMP:'+format(new Date()),
+    'DTSTART:'+format(start),'DTEND:'+format(end),
+    'SUMMARY:Pernikahan Dane dan Nadia','LOCATION:'+wedding.venue+' - '+wedding.address,
+    'END:VEVENT','END:VCALENDAR',
+  ].join('\r\n');
+  const url=URL.createObjectURL(new Blob([body],{type:'text/calendar;charset=utf-8'}));
+  const link=document.createElement('a');
+  link.href=url;
+  link.download='dane-nadia.ics';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+}
+function dialog(title:string) {
+  const element=document.createElement('dialog');
+  const heading=document.createElement('h2');
+  heading.textContent=title;
+  element.append(heading);
+  element.addEventListener('close',() => element.remove());
+  return element;
+}
+function closeButton(element:HTMLDialogElement,label='Tutup') {
+  const button=document.createElement('button');
+  button.type='button';
+  button.textContent=label;
+  button.onclick=() => element.close();
+  return button;
+}
+function showPhoto(index:number) {
+  if(document.querySelector('dialog')) return;
+  const source=photos[index];
+  if(!source.naturalWidth) return;
+  const element=dialog('Foto '+(index+1));
+  const image=document.createElement('img');
+  const scale=Math.min((width-75)/source.naturalWidth,(height-185)/source.naturalHeight,1);
+  image.src=source.src;
+  image.alt='Foto contoh pengantin dari Pexels';
+  image.width=Math.max(1,Math.floor(source.naturalWidth*scale));
+  image.height=Math.max(1,Math.floor(source.naturalHeight*scale));
+  const credit=document.createElement('p');
+  credit.textContent='Foto contoh dari Pexels';
+  element.append(image,credit,closeButton(element));
+  document.body.append(element);
+  element.showModal();
+}
+function rsvp() {
+  if(document.querySelector('dialog')) return;
+  const element=dialog('Untuk Dane & Nadia');
+  const form=document.createElement('form');
+  const note=document.createElement('p');
+  note.textContent='Konfirmasi dan ucapan demo disimpan di browser ini.';
+  const name=document.createElement('input');
+  name.required=true;
+  name.maxLength=70;
+  name.placeholder='Nama Anda';
+  const attendance=document.createElement('select');
+  for(const value of ['Hadir','Tidak hadir','Masih menunggu']) attendance.add(new Option(value,value));
+  const message=document.createElement('textarea');
+  message.maxLength=500;
+  message.rows=4;
+  message.cols=26;
+  const fields = [['Nama',name],['Kehadiran',attendance],['Ucapan',message]] as const;
+  form.append(note);
+  for(const [caption,input] of fields){
+    const row=document.createElement('p');
+    const label=document.createElement('label');
+    label.append(caption+' ',input);
+    row.append(label);
+    form.append(row);
+  }
+  const submit=document.createElement('button');
+  submit.type='submit';
+  submit.textContent='Simpan';
+  form.append(submit,' ',closeButton(element,'Batal'));
+  name.oninput=() => name.setCustomValidity('');
+  form.onsubmit=event => {
+    event.preventDefault();
+    if(!name.value.trim()){
+      name.setCustomValidity('Isi nama terlebih dahulu.');
+      name.reportValidity();
+      return;
+    }
+    try {
+      const stored=JSON.parse(localStorage.getItem('dane-nadia-responses')||'[]');
+      const responses=Array.isArray(stored)?stored:[];
+      responses.push({name:name.value.trim(),attendance:attendance.value,message:message.value,
+        theme:theme.name,time:new Date().toISOString()});
+      localStorage.setItem('dane-nadia-responses', JSON.stringify(responses));
+      element.close();
+      notify('Terima kasih. Jawaban demo tersimpan.');
+    } catch {
+      note.textContent='Jawaban belum tersimpan. Penyimpanan browser tidak tersedia.';
+    }
+  };
+  element.append(form);
+  document.body.append(element);
+  element.showModal();
+}
+function chooseTheme() {
+  if(document.querySelector('dialog')) return;
+  const element=dialog('Pilihan undangan');
+  const query=location.search;
+  for(const [path,name] of [['original','Timeless Original'],...concepts.map(item=>[String(item.id),item.name])] as const){
+    const row=document.createElement('p');
+    const link=document.createElement('a');
+    link.href=base+path+'/'+query;
+    link.textContent=name;
+    row.append(link);
+    element.append(row);
+  }
+  element.append(closeButton(element));
+  document.body.append(element);
+  element.showModal();
+}
+
+function sidebar() {
+  if(!sidebarWidth) return;
+  photo(0,0,0,sidebarWidth,height,{mono:id===1,position:id===5?.12:.32});
+  box(0,0,sidebarWidth,height,gradient(0,height,'#140e0a15','#140e0ad4'));
+  const center=sidebarWidth/2;
+  line(28,25,sidebarWidth-28,25,'#faf4dfad');
+  line(28,height-25,sidebarWidth-28,height-25,'#faf4dfad');
+  text(theme.name,center,height*.635,15,'#fff5df',{font:'sans',maxWidth:sidebarWidth-50});
+  text(wedding.couple,center,height*.53,Math.min(61,sidebarWidth*.095),'#fff8ec',
+    {italic:id===2||id===4,font:id===5?'sans':'serif',bold:id===5,maxWidth:sidebarWidth-50});
+}
+function toolbar() {
+  drawingToolbar=true;
+  const y=height-toolbarHeight;
+  box(sidebarWidth,y,width-sidebarWidth,toolbarHeight,theme.bg);
+  line(sidebarWidth,y,width,y,id===3?'#ffffff33':'#00000029');
+  button('themes','Pilih konsep ▾',panelX+8,y+8,110,31,chooseTheme,theme.ink,theme.bg,15);
+  if(opened){
+    const rightEdge=panelX+panel*panelScale;
+    button('music',music.paused?'♫ Putar':'♫ Jeda',rightEdge-87,y+8,79,31,
+      ()=>music.paused?playMusic():music.pause(),theme.ink,theme.bg,15);
+    button('home','Sampul',panelX+(panel*panelScale-65)/2,y+8,65,31,()=>{
+      opened=false;scroll=0;jump(0);chapter=0;passportTab=0;music.pause();video.pause();
+    },theme.bg,theme.ink);
+  }
+  drawingToolbar=false;
+}
+function render(now:number) {
+  requestAnimationFrame(render);
+  if(document.hidden || now-lastFrame<32) return;
+  lastFrame=now;
+  scroll = prefersReducedMotion.matches ? scrollTarget : scroll+(scrollTarget-scroll)*.21;
+  hits.clear();
+  box(0,0,width,height,theme.bg);
+  sidebar();
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(sidebarWidth,0,width-sidebarWidth,height-toolbarHeight);
+  ctx.clip();
+  ctx.translate(panelX,0);
+  ctx.scale(panelScale,panelScale);
+  if(opened && length) ctx.translate(0,-scroll);
+  const layout:Layout={height:contentHeight,guest,box,line,text,paragraph,photo,circle,gradient,button,
+    open,jump,showPhoto,map,calendar,rsvp,video:motionFrame};
+  if(!opened) covers[id-1](layout);
+  else if(id===1) newspaper(layout);
+  else if(id===2) garden(layout);
+  else if(id===3) cinema(layout,chapter,changeChapter);
+  else if(id===4) passport(layout,passportTab,index=>passportTab=index);
+  else exhibit(layout,selectedPhoto,index=>selectedPhoto=index);
+  ctx.restore();
+  toolbar();
+  syncControls();
+  if(toast && now<toastUntil) {
+    const toastWidth=Math.min(panel*panelScale-16,320);
+    const x=panelX+(panel*panelScale-toastWidth)/2;
+    box(x,height-95,toastWidth,36,theme.ink,8);
+    text(toast,x+toastWidth/2,height-77,11,theme.bg,{font:'sans',maxWidth:toastWidth-12});
+  }
+}
+requestAnimationFrame(render);
+
+canvas.addEventListener('click',event=>{
+  if(event.target!==canvas) return;
+  const bounds=canvas.getBoundingClientRect();
+  const x=event.clientX-bounds.left,y=event.clientY-bounds.top;
+  for(const hit of [...hits.values()].reverse()) {
+    if(!hit.toolbar && (x<sidebarWidth || y>=height-toolbarHeight)) continue;
+    if(x>=hit.x && x<=hit.right && y>=hit.y && y<=hit.bottom){hit.action();break;}
+  }
+});
+canvas.addEventListener('wheel',event=>{
+  if(!opened || !length || event.offsetX<sidebarWidth) return;
+  event.preventDefault();
+  jump(scrollTarget+event.deltaY/panelScale);
+},{passive:false});
+let touchX=0,touchY=0,touchDelta=0;
+canvas.addEventListener('touchstart',event=>{
+  touchX=event.touches[0].clientX;
+  touchY=event.touches[0].clientY;
+  touchDelta=0;
+},{passive:true});
+canvas.addEventListener('touchmove',event=>{
+  if(!opened || touchX<sidebarWidth) return;
+  event.preventDefault();
+  touchDelta=event.touches[0].clientX-touchX;
+  if(length) {
+    jump(scrollTarget+(touchY-event.touches[0].clientY)/panelScale);
+    touchY=event.touches[0].clientY;
+  }
+},{passive:false});
+canvas.addEventListener('touchend',()=>{
+  if(opened && id===3 && Math.abs(touchDelta)>45) changeChapter(chapter+Math.sign(-touchDelta));
+});
+addEventListener('keydown',event=>{
+  if(!opened || document.querySelector('dialog')) return;
+  if(id===3 && ['ArrowLeft','ArrowRight'].includes(event.key)){
+    event.preventDefault();
+    changeChapter(chapter+(event.key==='ArrowRight'?1:-1));
+  }
+  if(!length) return;
+  const keys:Record<string,number>={ArrowDown:85,ArrowUp:-85,PageDown:contentHeight*.78,PageUp:-contentHeight*.78};
+  if(event.key in keys){event.preventDefault();jump(scrollTarget+keys[event.key]);}
+  if(event.key==='Home'){event.preventDefault();jump(0);}
+  if(event.key==='End'){event.preventDefault();jump(length);}
+});

@@ -7,11 +7,11 @@ Atas pilihan pengguna, kelima konsep baru juga memakai panel foto tetap di kiri 
 | Jalur | Konsep | Komposisi |
 | --- | --- | --- |
 | `/original` | Timeless Original | Krem-sepia, dua panel seperti referensi yang disetujui |
-| `/1` | The Wedding Post | Koran pernikahan, artikel, foto monokrom |
-| `/2` | The Secret Garden | Foto lengkung dan oval, taman berlapis, profil asimetris |
-| `/3` | A Film Called Forever | Sampul film, bab cerita, tiket acara, galeri adegan lebar |
-| `/4` | Postcards from Bali | Polaroid miring, stempel, boarding pass, itinerary |
-| `/5` | The Art of Us | Blok warna, sans tebal, kolase asimetris, label pameran |
+| `/1` | The Wedding Post | Jadwal dua kolom di awal, artikel bergulir, album monokrom |
+| `/2` | The Secret Garden | Profil berselang-seling di jalur vertikal, kartu acara lengkung |
+| `/3` | A Film Called Forever | Empat bab dengan navigasi tombol, panah keyboard, atau usap pada layar sentuh |
+| `/4` | Postcards from Bali | Tab Perjalanan, Acara, dan Foto pada kartu pos |
+| `/5` | The Art of Us | Galeri interaktif di awal, dengan pintasan ke jadwal |
 
 Semua memakai TypeScript dan Canvas tanpa CSS. Musik dimulai setelah tombol pembuka diklik. Tersedia jeda/putar; musik di tab sebelumnya berhenti ketika tema lain diputar.
 
