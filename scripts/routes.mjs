@@ -10,12 +10,14 @@ for (const [name, source] of [['enhancements','collection-enhancements'], ['book
 }
 
 const original = await readFile('dist/index.html','utf8');
-await mkdir('dist/original',{recursive:true});
-await writeFile('dist/original/index.html',original);
+for (const route of ['1','original']) {
+  await mkdir('dist/' + route,{recursive:true});
+  await writeFile('dist/' + route + '/index.html',original);
+}
 
 const themes = ['editorial','garden-romance','balinese-sunset','timeless-javanese','modern-love'];
 for(const [index, name] of themes.entries()){
-  const route = 'dist/' + (index+1);
+  const route = 'dist/' + (index+2);
   const invitation = await readFile(directory + 'index-' + name + '.html','utf8');
   await mkdir(route,{recursive:true});
   const numbered = invitation
@@ -29,9 +31,10 @@ for(const [index, name] of themes.entries()){
 const catalog = await readFile(directory + 'index.html','utf8');
 const online = catalog
   .replaceAll('src="assets/', 'src="./collection/assets/')
-  .replace('href="catalog.css"', 'href="./collection/catalog.css"')
+  .replaceAll('src="../timeless/', 'src="./timeless/')
+  .replace('href="catalog.css', 'href="./collection/catalog.css')
   .replace('href="lookbook.html"', 'href="./lookbook/"')
-  .replace(/href="index-[^"]+\.html" data-route="([1-5])"/g, 'href="./$1/" data-route="$1"');
+  .replace(/href="[^"]+" data-route="([1-6])"/g, 'href="./$1/" data-route="$1"');
 await writeFile('dist/index.html',online);
 await writeFile('dist/404.html',online);
 await writeFile('dist/.nojekyll','');
@@ -41,4 +44,4 @@ await writeFile('dist/lookbook/index.html',book
   .replace('href="book.css','href="../collection/book.css')
   .replace('src="book.js','src="../collection/book.js')
   .replaceAll('href="index.html"','href="../"'));
-console.log('Katalog, lookbook, Original, dan lima undangan baru siap.');
+console.log('Katalog, lookbook, dan enam undangan siap.');

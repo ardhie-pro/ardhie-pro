@@ -13,9 +13,8 @@ h1,h2,p{margin:0}
 h1{font:clamp(44px,7vw,96px)/.96 Georgia,serif;letter-spacing:-.07em}
 h1 i{color:#825243}
 .intro p{max-width:28ch;font-size:15px;line-height:1.5;color:#62554d}
-.collection{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px}
-.card{grid-column:span 2;display:block;position:relative;background:#eee1d4;border:1px solid #e1d4c5}
-.card:nth-child(-n+2){grid-column:span 3}
+.collection{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.card{display:block;position:relative;background:#eee1d4;border:1px solid #e1d4c5}
 .card img{width:100%;height:clamp(195px,26vw,320px);object-fit:cover;object-position:center 35%;display:block}
 .editorial img{filter:grayscale(1)}
 .jawa{background:#dce6d8}
@@ -28,7 +27,6 @@ h2{font:clamp(20px,2.3vw,32px)/1.05 Georgia,serif;letter-spacing:-.035em}
 .card:hover span{transform:translate(2px,-2px)}
 @media(max-width:690px){
  .masthead{padding:14px}.intro{display:block}.intro p{margin-top:16px}
- .collection{grid-template-columns:1fr 1fr;gap:12px}.card,.card:nth-child(-n+2){grid-column:auto}
- .card:first-child{grid-column:span 2}.card img{height:175px}.card:first-child img{height:216px}
+ .collection{grid-template-columns:1fr 1fr;gap:12px}.card img{height:175px}
  .card div{padding:12px 24px 13px 12px}.card span{right:9px;top:12px;font-size:14px}
 }

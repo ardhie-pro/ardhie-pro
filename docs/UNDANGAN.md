@@ -1,16 +1,17 @@
 # Koleksi Undangan Dane & Nadia
 
-Lima undangan diambil dari ZIP undangan-nikah-5-tema-lengkap dan memakai foto, lokasi contoh, serta animasi pembuka dari masing-masing tema. Nama pasangan diseragamkan menjadi Dane & Nadia. Timeless Original tetap berada di /original/.
+Lima undangan diambil dari ZIP undangan-nikah-5-tema-lengkap dan memakai foto, lokasi contoh, serta animasi pembuka dari masing-masing tema. Nama pasangan diseragamkan menjadi Dane & Nadia. Original krem-sepia dapat dibuka melalui /1/ atau /original/.
 
 | Jalur | Tema |
 | --- | --- |
-| / | Katalog lima tema |
+| / | Katalog enam tema |
 | /lookbook/ | Panduan klien dengan lima tema koleksi dan Original krem-sepia |
-| /1/ | The Editorial |
-| /2/ | Garden Romance |
-| /3/ | Balinese Sunset |
-| /4/ | Timeless Javanese dengan sampul foto geser |
-| /5/ | Modern Love |
+| /1/ | Original krem-sepia |
+| /2/ | The Editorial |
+| /3/ | Garden Romance |
+| /4/ | Balinese Sunset |
+| /5/ | Timeless Javanese dengan sampul foto geser |
+| /6/ | Modern Love |
 
 Halaman dan foto berada di public/collection. Logika animasi sumber berada di invitation.js. Kontrol musik dan penyesuaian susunan ditambahkan di src/collection-enhancements.ts dan dikompilasi saat build. Musik disimpan di public/music dan diputar ketika pengunjung menekan Buka undangan. Tanggal dan lokasi masih contoh, dan RSVP serta ucapan disimpan di browser. Parameter ?kepada=Nama%20Tamu mengisi nama penerima.
 
