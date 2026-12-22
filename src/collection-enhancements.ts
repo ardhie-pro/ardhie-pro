@@ -16,7 +16,7 @@
         toggle.title = 'Musik belum dapat diputar. Coba lagi.';
       });
     };
-    coverButton.addEventListener('click', play, {once: true});
+    coverButton.addEventListener('click', play, {once: true, capture: true});
     toggle.addEventListener('click', () => music.paused ? play() : music.pause());
     channel?.addEventListener('message', () => music.pause());
     music.addEventListener('play', () => {
