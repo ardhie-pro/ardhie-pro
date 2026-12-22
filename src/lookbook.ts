@@ -1,12 +1,12 @@
 interface Theme {
   name: string; slug: string; tone: string; wash: string; colors: string[];
-  type: string; opening: string; details: string; cover?: string; photoPrefix?: string;
+  type: string; opening: string; details: string; photoPrefix?: string;
 }
 const themes: Theme[] = [
   {name:'The Editorial',slug:'editorial',tone:'#711f2c',wash:'#f8f3e8',colors:['#F8F3E8','#241C19','#9E514F'],type:'Serif tebal dan judul besar.',opening:'Foto terbuka dari tengah seperti halaman majalah.',details:'Jadwal akad dan resepsi langsung terlihat setelah sampul. Cocok untuk potret formal dan foto monokrom.'},
   {name:'Garden Romance',slug:'garden-romance',tone:'#31462c',wash:'#edf0df',colors:['#F8F6E9','#31462C','#758955'],type:'Serif miring dengan bingkai lengkung.',opening:'Lingkaran melebar seperti bunga yang mekar.',details:'Tampilkan foto outdoor, buket, atau potret dengan cahaya alami.'},
   {name:'Balinese Sunset',slug:'balinese-sunset',tone:'#622f26',wash:'#f6e7d7',colors:['#F6E7D7','#522B1F','#A8583E'],type:'Serif hangat dengan kontras terang dan gelap.',opening:'Foto bergeser vertikal seperti rol film.',details:'Pakai potret golden hour, lanskap pantai, atau foto siluet.'},
-  {name:'Timeless Javanese',slug:'timeless-javanese',tone:'#244437',wash:'#f5efdf',colors:['#F5EFDF','#244437','#B49357'],type:'Serif klasik dengan garis emas tipis.',opening:'Kamera bergerak mendekati pendopo joglo 3D saat pintu kayunya terbuka.',details:'Contoh memakai satu seri foto pengantin Jawa. Siapkan potret berdua, potret masing-masing, dan detail busana adat.',cover:'joglo-senja.jpg',photoPrefix:'javanese-portrait'},
+  {name:'Timeless Javanese',slug:'timeless-javanese',tone:'#244437',wash:'#f5efdf',colors:['#F5EFDF','#244437','#B49357'],type:'Serif klasik dengan garis emas tipis.',opening:'Lima foto sampul bisa digeser ke samping sebelum undangan dibuka.',details:'Contoh memakai satu seri foto pengantin Jawa. Siapkan potret berdua, potret masing-masing, dan detail busana adat.',photoPrefix:'javanese-portrait'},
   {name:'Modern Love',slug:'modern-love',tone:'#633e34',wash:'#f9f1e9',colors:['#F9F1E9','#392522','#996551'],type:'Judul sans tebal dan bingkai polaroid.',opening:'Foto polaroid terangkat untuk menampilkan pesan.',details:'Galeri tampil sebelum jadwal. Isi dengan foto candid, studio, dan detail kecil yang berarti.'},
 ];
 const options = [
@@ -27,7 +27,6 @@ const numberedRoute = location.pathname.endsWith('/lookbook/');
 const assetRoot = numberedRoute ? '../collection/assets/' : 'assets/';
 const demo = (theme: Theme, index: number) => numberedRoute ? '../' + (index+1) + '/' : 'index-' + theme.slug + '.html';
 const photo = (theme: Theme, index: number) => assetRoot + (theme.photoPrefix ?? theme.slug) + '-' + index + '.jpg';
-const coverPhoto = (theme: Theme) => theme.cover ? assetRoot + theme.cover : photo(theme,0);
 const section = (id: string, classes: string, content: string) =>
   '<section id="' + id + '" class="page ' + classes + '" aria-labelledby="' + id + '-title">' + content + '</section>';
 const thumb = (theme: Theme, index: number) =>
@@ -51,8 +50,8 @@ for(const [index,theme] of themes.entries()){
   pages.insertAdjacentHTML('beforeend',section(theme.slug,'theme-page',
     '<div class="theme-content" style="--tone:'+theme.tone+';--wash:'+theme.wash+'">'+
     '<h2 id="'+theme.slug+'-title">'+theme.name+'</h2><div class="design-grid">'+
-    '<button class="theme-cover" type="button" data-photo="'+coverPhoto(theme)+'" data-alt="Contoh sampul '+theme.name+'" aria-label="Perbesar sampul">'+
-    '<img src="'+coverPhoto(theme)+'" alt="" loading="lazy"></button>'+
+    '<button class="theme-cover" type="button" data-photo="'+photo(theme,0)+'" data-alt="Contoh sampul '+theme.name+'" aria-label="Perbesar sampul">'+
+    '<img src="'+photo(theme,0)+'" alt="" loading="lazy"></button>'+
     '<div class="theme-meta"><h3>Palet warna</h3><div class="swatches">'+chips+'</div>'+
     '<h3>Judul &amp; pembuka</h3><p>'+theme.type+' '+theme.opening+'</p>'+
     '<h3>Foto yang cocok</h3><p>'+theme.details+'</p></div></div>'+

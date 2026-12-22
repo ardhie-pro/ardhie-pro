@@ -1,7 +1,6 @@
 import {readFile} from 'node:fs/promises';
 import {defineConfig} from 'vite';
 import ts from 'typescript';
-import {bundleJoglo} from './scripts/joglo-build.mjs';
 
 export default defineConfig({
   base: process.env.BASE_PATH || '/',
@@ -14,15 +13,6 @@ export default defineConfig({
       };
       server.middlewares.use(async (request, response, next) => {
         const path = request.url?.split('?')[0];
-        if (path === '/collection/joglo.js') {
-          try {
-            response.setHeader('Content-Type','text/javascript; charset=utf-8');
-            response.end(await bundleJoglo());
-          } catch (error) {
-            next(error);
-          }
-          return;
-        }
         const filename = sources[path as keyof typeof sources];
         if (!filename) return next();
         try {

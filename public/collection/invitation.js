@@ -40,8 +40,10 @@ function sceneFrame(){
  waiting=false;
 }
 function schedule(){if(!waiting){waiting=true;requestAnimationFrame(sceneFrame)}}
-addEventListener('scroll',schedule,{passive:true});addEventListener('resize',schedule);sceneFrame();
-$('.scroll-hint').addEventListener('click',()=>{
+if(gift&&photoStage){
+ addEventListener('scroll',schedule,{passive:true});addEventListener('resize',schedule);sceneFrame();
+}
+if(gift) $('.scroll-hint').addEventListener('click',()=>{
   if(reduced) gift.querySelector('.gift-message').scrollIntoView({behavior:'instant'});
   else window.scrollTo({top:gift.offsetTop+(gift.offsetHeight-gift.querySelector('.sticky').offsetHeight)*.79,behavior:'smooth'});
 });

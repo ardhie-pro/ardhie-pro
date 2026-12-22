@@ -1,7 +1,7 @@
 {
   const music = document.querySelector<HTMLAudioElement>('#invitation-music');
   const toggle = document.querySelector<HTMLButtonElement>('.music-toggle');
-  const coverButton = document.querySelector<HTMLButtonElement>('.scroll-hint');
+  const coverButton = document.querySelector<HTMLElement>('.scroll-hint');
   if (music && toggle && coverButton) {
     const channel = typeof BroadcastChannel === 'function' && location.protocol !== 'file:'
       ? new BroadcastChannel('dane-nadia-music')
@@ -26,6 +26,41 @@
     music.addEventListener('pause', updateControl);
     addEventListener('pagehide', () => music.pause());
     updateControl();
+  }
+
+  const coverPhotos = document.querySelector<HTMLElement>('.cover-photos');
+  const coverControls = document.querySelector<HTMLElement>('.cover-controls');
+  if (coverPhotos && coverControls) {
+    const photos = Array.from(coverPhotos.querySelectorAll('img'));
+    const previous = coverControls.querySelector<HTMLButtonElement>('[data-cover-prev]')!;
+    const next = coverControls.querySelector<HTMLButtonElement>('[data-cover-next]')!;
+    const counter = coverControls.querySelector<HTMLElement>('.cover-count')!;
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    let index = -1;
+
+    const update = () => {
+      const active = Math.round(coverPhotos.scrollLeft / Math.max(1, coverPhotos.clientWidth));
+      if (active === index) return;
+      index = active;
+      counter.textContent = `${index + 1} / ${photos.length}`;
+      previous.setAttribute('aria-disabled', String(index === 0));
+      next.setAttribute('aria-disabled', String(index === photos.length - 1));
+    };
+    const show = (destination: number) => {
+      const target = Math.max(0, Math.min(photos.length - 1, destination));
+      coverPhotos.scrollTo({left: target * coverPhotos.clientWidth, behavior: reducedMotion.matches ? 'instant' : 'smooth'});
+    };
+
+    previous.addEventListener('click', () => show(index - 1));
+    next.addEventListener('click', () => show(index + 1));
+    coverPhotos.addEventListener('scroll', update, {passive: true});
+    coverPhotos.addEventListener('keydown', event => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      show(index + (event.key === 'ArrowRight' ? 1 : -1));
+    });
+    coverControls.hidden = false;
+    update();
   }
 
   const date = document.querySelector('#date');

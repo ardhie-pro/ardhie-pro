@@ -1,6 +1,5 @@
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import ts from 'typescript';
-import {bundleJoglo} from './joglo-build.mjs';
 
 const directory = 'dist/collection/';
 for (const [name, source] of [['enhancements','collection-enhancements'], ['book','lookbook']]) {
@@ -9,7 +8,6 @@ for (const [name, source] of [['enhancements','collection-enhancements'], ['book
   });
   await writeFile(directory + name + '.js', outputText);
 }
-await writeFile(directory + 'joglo.js', await bundleJoglo());
 
 const original = await readFile('dist/index.html','utf8');
 await mkdir('dist/original',{recursive:true});
@@ -22,8 +20,8 @@ for(const [index, name] of themes.entries()){
   await mkdir(route,{recursive:true});
   const numbered = invitation
     .replaceAll('src="assets/', 'src="../collection/assets/')
-    .replace(/src="(invitation|enhancements|joglo)\.js"/g, 'src="../collection/$1.js"')
-    .replace(/href="(polish|joglo)\.css"/g, 'href="../collection/$1.css"')
+    .replace(/src="(invitation|enhancements)\.js(?=["?])/g, 'src="../collection/$1.js')
+    .replace(/href="(polish|photo-cover)\.css"/g, 'href="../collection/$1.css"')
     .replace('href="index.html" data-collection', 'href="../" data-collection')
     .replace('href="lookbook.html#', 'href="../lookbook/#');
   await writeFile(route + '/index.html', numbered);
@@ -41,6 +39,6 @@ const book = await readFile(directory + 'lookbook.html','utf8');
 await mkdir('dist/lookbook',{recursive:true});
 await writeFile('dist/lookbook/index.html',book
   .replace('href="book.css"','href="../collection/book.css"')
-  .replace('src="book.js"','src="../collection/book.js"')
+  .replace('src="book.js','src="../collection/book.js')
   .replaceAll('href="index.html"','href="../"'));
 console.log('Katalog, lookbook, Original, dan lima undangan baru siap.');
