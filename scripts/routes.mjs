@@ -38,7 +38,7 @@ await writeFile('dist/.nojekyll','');
 const book = await readFile(directory + 'lookbook.html','utf8');
 await mkdir('dist/lookbook',{recursive:true});
 await writeFile('dist/lookbook/index.html',book
-  .replace('href="book.css"','href="../collection/book.css"')
+  .replace('href="book.css','href="../collection/book.css')
   .replace('src="book.js','src="../collection/book.js')
   .replaceAll('href="index.html"','href="../"'));
 console.log('Katalog, lookbook, Original, dan lima undangan baru siap.');

@@ -1,13 +1,20 @@
 interface Theme {
   name: string; slug: string; tone: string; wash: string; colors: string[];
-  type: string; opening: string; details: string; photoPrefix?: string;
+  type: string; opening: string; details: string; photoPrefix?: string; photoPaths?: string[];
 }
+const original: Theme = {
+  name:'Original krem-sepia',slug:'original',tone:'#564130',wash:'#f8f4e8',colors:['#F8F4E8','#211D18','#D7C7A3'],
+  type:'Serif klasik dengan bingkai krem.',opening:'Sampul potret membuka rangkaian foto dan detail acara.',
+  details:'Siapkan potret vertikal berdua, foto masing-masing, dan beberapa momen candid dengan cahaya hangat.',
+  photoPaths:['cover.jpg','portrait.jpg','gallery-1.jpg','gallery-2.png','gallery-4.png'].map(file => '../timeless/'+file),
+};
 const themes: Theme[] = [
   {name:'The Editorial',slug:'editorial',tone:'#711f2c',wash:'#f8f3e8',colors:['#F8F3E8','#241C19','#9E514F'],type:'Serif tebal dan judul besar.',opening:'Foto terbuka dari tengah seperti halaman majalah.',details:'Jadwal akad dan resepsi langsung terlihat setelah sampul. Cocok untuk potret formal dan foto monokrom.'},
   {name:'Garden Romance',slug:'garden-romance',tone:'#31462c',wash:'#edf0df',colors:['#F8F6E9','#31462C','#758955'],type:'Serif miring dengan bingkai lengkung.',opening:'Lingkaran melebar seperti bunga yang mekar.',details:'Tampilkan foto outdoor, buket, atau potret dengan cahaya alami.'},
   {name:'Balinese Sunset',slug:'balinese-sunset',tone:'#622f26',wash:'#f6e7d7',colors:['#F6E7D7','#522B1F','#A8583E'],type:'Serif hangat dengan kontras terang dan gelap.',opening:'Foto bergeser vertikal seperti rol film.',details:'Pakai potret golden hour, lanskap pantai, atau foto siluet.'},
   {name:'Timeless Javanese',slug:'timeless-javanese',tone:'#244437',wash:'#f5efdf',colors:['#F5EFDF','#244437','#B49357'],type:'Serif klasik dengan garis emas tipis.',opening:'Lima foto sampul bisa digeser ke samping sebelum undangan dibuka.',details:'Contoh memakai satu seri foto pengantin Jawa. Siapkan potret berdua, potret masing-masing, dan detail busana adat.',photoPrefix:'javanese-portrait'},
   {name:'Modern Love',slug:'modern-love',tone:'#633e34',wash:'#f9f1e9',colors:['#F9F1E9','#392522','#996551'],type:'Judul sans tebal dan bingkai polaroid.',opening:'Foto polaroid terangkat untuk menampilkan pesan.',details:'Galeri tampil sebelum jadwal. Isi dengan foto candid, studio, dan detail kecil yang berarti.'},
+  original,
 ];
 const options = [
   'Nama tamu pada sampul', 'Hitung mundur', 'Jadwal akad dan resepsi', 'Tautan Google Maps',
@@ -25,8 +32,9 @@ const dialog = document.querySelector<HTMLDialogElement>('#photo-dialog')!;
 const dialogImage = dialog.querySelector('img')!;
 const numberedRoute = location.pathname.endsWith('/lookbook/');
 const assetRoot = numberedRoute ? '../collection/assets/' : 'assets/';
-const demo = (theme: Theme, index: number) => numberedRoute ? '../' + (index+1) + '/' : 'index-' + theme.slug + '.html';
-const photo = (theme: Theme, index: number) => assetRoot + (theme.photoPrefix ?? theme.slug) + '-' + index + '.jpg';
+const originalDemo = numberedRoute ? '../original/' : 'https://ardhie-pro.github.io/ardhie-pro/original/';
+const demo = (theme: Theme, index: number) => theme === original ? originalDemo : numberedRoute ? '../' + (index+1) + '/' : 'index-' + theme.slug + '.html';
+const photo = (theme: Theme, index: number) => theme.photoPaths?.[index] ?? assetRoot + (theme.photoPrefix ?? theme.slug) + '-' + index + '.jpg';
 const section = (id: string, classes: string, content: string) =>
   '<section id="' + id + '" class="page ' + classes + '" aria-labelledby="' + id + '-title">' + content + '</section>';
 const thumb = (theme: Theme, index: number) =>
@@ -36,9 +44,10 @@ const pageLink = (id: string, name: string) => '<a href="#'+id+'">'+name+'</a>';
 
 pages.insertAdjacentHTML('beforeend',section('sampul','cover',
   '<div><p class="kicker">Dane &amp; Nadia</p><h1 id="sampul-title">Wedding <i>lookbook.</i></h1>'+
-  '<p class="lede">Lima tema undangan, contoh foto, dan elemen yang dapat kamu pilih untuk hari pernikahanmu.</p>'+
-  '<a class="cta" href="#daftar-isi">Buka lookbook →</a></div><div class="cover-collage" aria-hidden="true">'+
-  [themes[3],themes[0],themes[2]].map(theme=>'<img src="'+photo(theme,0)+'" alt="">').join('')+'</div>'));
+  '<p class="lede">Enam pilihan undangan dengan contoh foto dan elemen yang bisa kamu pilih untuk hari pernikahanmu.</p>'+
+  '<div class="cover-actions"><a class="cta" href="#daftar-isi">Buka lookbook →</a>'+
+  '<a class="cta cover-original" href="'+originalDemo+'">Original krem-sepia ↗</a></div></div><div class="cover-collage" aria-hidden="true">'+
+  [original,themes[3],themes[0]].map(theme=>'<img src="'+photo(theme,0)+'" alt="">').join('')+'</div>'));
 
 pages.insertAdjacentHTML('beforeend',section('daftar-isi','',
   '<p class="kicker">Koleksi undangan</p><h2 id="daftar-isi-title">Daftar isi</h2>'+

@@ -5,7 +5,7 @@ Lima undangan diambil dari ZIP undangan-nikah-5-tema-lengkap dan memakai foto, l
 | Jalur | Tema |
 | --- | --- |
 | / | Katalog lima tema |
-| /lookbook/ | Panduan klien, contoh foto dan pilihan elemen |
+| /lookbook/ | Panduan klien dengan lima tema koleksi dan Original krem-sepia |
 | /1/ | The Editorial |
 | /2/ | Garden Romance |
 | /3/ | Balinese Sunset |
@@ -18,4 +18,4 @@ Isi lookbook ada di src/lookbook.ts. Klien bisa membuka contoh foto, memilih tem
 
 Sampul Timeless Javanese memakai lima foto yang dapat digeser dengan sentuhan atau tombol panah. Foto contoh Jawa diambil oleh afiful huda dan tersedia dengan [lisensi Pexels](https://www.pexels.com/license/). Foto yang dipakai mencakup [potret dekat jendela](https://www.pexels.com/photo/29194858/), [potret berdua](https://www.pexels.com/photo/29194873/), [mempelai perempuan](https://www.pexels.com/photo/29194864/), [mempelai laki-laki](https://www.pexels.com/photo/29194868/), dan [potret akad](https://www.pexels.com/photo/29194870/).
 
-Jalankan npm install dan npm run dev untuk mengedit. Jalankan npm run build dan npm run preview untuk memeriksa hasil produksi. Untuk salinan offline, salin dist/collection dan dist/music bersama-sama lalu buka collection/index.html di Edge.
+Jalankan npm install dan npm run dev untuk mengedit. Jalankan npm run build dan npm run preview untuk memeriksa hasil produksi. Untuk salinan offline, salin dist/collection, dist/music, dan dist/timeless bersama-sama lalu buka collection/index.html di Edge.
