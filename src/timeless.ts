@@ -10,7 +10,8 @@ document.querySelector('meta[name="theme-color"]')?.setAttribute('content',theme
 const c=document.createElement('canvas');const g=c.getContext('2d')!;
 for(const [key,value] of Object.entries({marginwidth:'0',marginheight:'0',leftmargin:'0',topmargin:'0'}))document.body.setAttribute(key,value);
 c.setAttribute('aria-label',`Undangan pernikahan ${w.bride} dan ${w.groom}. Tekan Tab untuk navigasi, panah untuk menggulir isi undangan.`);document.body.append(c);
-const files=['cover.jpg','portrait.jpg','bride.jpg','groom.jpg','gallery-1.jpg','gallery-2.png','gallery-3.png','gallery-4.png'];
+const files=['cover.jpg','portrait.jpg','bride.jpg','groom.jpg','gallery-1.jpg','gallery-2.png','gallery-3.png','gallery-4.png','venue-flowers.jpg'];
+const venuePhoto=files.indexOf('venue-flowers.jpg');
 const images=files.map(file=>{const im=new Image();im.src=`${assetBase}timeless/${file}`;return im;});
 const video=document.createElement('video');video.src=`${assetBase}media/${theme.video}`;video.loop=true;video.muted=true;video.playsInline=true;
 const audio=document.createElement('audio');audio.src=`${assetBase}music/${theme.music}`;audio.loop=true;audio.preload='auto';audio.volume=.45;audio.hidden=true;document.body.append(audio);
@@ -26,7 +27,9 @@ const guest=(new URLSearchParams(location.search).get('kepada')||w.guest).slice(
 type Hit={x:number;y:number;w:number;h:number;action:()=>void};
 const hits=new Map<string,Hit>(),buttons=new Map<string,HTMLButtonElement>();
 const sections={home:0,couple:0,event:0,story:0,gallery:0,rsvp:0,wish:0,closing:0,end:0};
-function size(){W=innerWidth;H=innerHeight-5;left=W>=850?Math.floor(W*.65):0;panel=W-left;scale=panel/430;viewH=H/scale;c.width=W;c.height=H;const vh=Math.max(viewH,620);sections.couple=vh+550;sections.event=sections.couple+1400;sections.story=sections.event+1000;sections.gallery=sections.story+760;sections.rsvp=sections.gallery+1140;sections.wish=sections.rsvp+430;sections.closing=sections.wish+690;sections.end=sections.closing+600;target=Math.min(target,sections.end-viewH);}
+const eventHeight=1000,chapterGap=116;
+const chapterSepia='#594333',chapterSepiaClear='#59433300';
+function size(){W=innerWidth;H=innerHeight-5;left=W>=850?Math.floor(W*.65):0;panel=W-left;scale=panel/430;viewH=H/scale;c.width=W;c.height=H;const vh=Math.max(viewH,620);sections.couple=vh+550;sections.event=sections.couple+1400;sections.story=sections.event+eventHeight+chapterGap;sections.gallery=sections.story+760;sections.rsvp=sections.gallery+1140;sections.wish=sections.rsvp+430;sections.closing=sections.wish+690;sections.end=sections.closing+600;target=Math.min(target,sections.end-viewH);}
 size();addEventListener('resize',size);
 function rect(x:number,y:number,w:number,h:number,fill:string|CanvasGradient,r=0,stroke?:string){g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=fill;g.fill();if(stroke){g.strokeStyle=stroke;g.lineWidth=1;g.stroke();}}
 function txt(s:string,x:number,y:number,size=16,color=ink,align:CanvasTextAlign='center',italic=false,sans=false){g.fillStyle=color;g.textAlign=align;g.textBaseline='middle';g.font=`${italic?'italic ':''}${size}px ${sans?'Arial, sans-serif':'Georgia, "Times New Roman", serif'}`;g.fillText(s,x,y);}
@@ -58,28 +61,218 @@ function background(){if(!left)return;photograph(0,0,0,left,H,.19,.45);if(videoM
  button('motion',motion?'Ⅱ':'▶',20,H-114,43,43,()=>{motion=!motion;if(!motion)video.pause();else if(videoMode)void video.play().catch(()=>{});},'#15130fbb',white,17);
  button('background-mode',videoMode?'Latar foto':'Latar video',75,H-105,97,28,()=>{videoMode=!videoMode;if(videoMode&&motion)void video.play().catch(()=>note('Video belum dapat diputar.'));else video.pause();},'#15130f99',white,11);
 }
-function openingPage(y:number,isCover=false){const vh=isCover?viewH:Math.max(viewH,620),factor=Math.min(1,vh/620);photograph(1,0,y,430,vh,.08,.3);gradient(0,y,430,vh);txt('The Wedding of',215,y+65,15,white);ornament(55,y+150,.35);ornament(375,y+vh-140,.35);
- const centre=Math.min(vh*.4,335);txt(w.groom,215,y+centre-63*factor,59*factor,white);txt('&',215,y+centre+2,52*factor,white);txt(w.bride,215,y+centre+67*factor,59*factor,white);txt(w.dateLabel,215,y+centre+135*factor,13,white);
+function openingPage(y:number,isCover=false){const vh=isCover?viewH:Math.max(viewH,620),factor=Math.min(1,vh/620);photograph(1,0,y,430,vh,.08,.3);gradient(0,y,430,vh);g.save();if(!isCover&&motion)g.globalAlpha*=1-ease(vh*.09,vh*.42,scroll);txt('The Wedding of',215,y+65,15,white);ornament(55,y+150,.35);ornament(375,y+vh-140,.35);
+ const centre=Math.min(vh*.4,335);if(isCover||!motion){txt(w.groom,215,y+centre-63*factor,59*factor,white);txt('&',215,y+centre+2,52*factor,white);txt(w.bride,215,y+centre+67*factor,59*factor,white);}txt(w.dateLabel,215,y+centre+135*factor,13,white);
  if(isCover)button('open','✉  Buka Undangan',128,y+vh*.77,174,45,openInvitation,ink,cream,14);
  else{const remaining=Math.max(0,new Date(w.date).getTime()-Date.now());const nums=[Math.floor(remaining/86400000),Math.floor(remaining/3600000)%24,Math.floor(remaining/60000)%60,Math.floor(remaining/1000)%60];['Hari','Jam','Menit','Detik'].forEach((label,i)=>{rect(105+i*57,y+centre+181,43,43,'#18140fc9',22);txt(String(nums[i]).padStart(2,'0'),126+i*57,y+centre+203,13,white);txt(label,126+i*57,y+centre+240,12,white);});}
- txt('Kepada Yth.',30,y+vh-60,13,white,'left');txt(guest,30,y+vh-34,17,white,'left');rule(30,y+vh-14,400,y+vh-14);dots(0,y,430,vh);
+ txt('Kepada Yth.',30,y+vh-60,13,white,'left');txt(guest,30,y+vh-34,17,white,'left');rule(30,y+vh-14,400,y+vh-14);g.restore();dots(0,y,430,vh);
 }
-function quote(y:number){rect(0,y,430,550,cream);txt('“',60,y+65,96,ink);paragraph('Dua langkah yang dahulu berbeda, kini berjalan menuju satu tujuan. Semoga cinta menjadi tempat pulang, dan kasih menjadi bahasa di setiap perjalanan.',215,y+177,305,19,ink,true);txt('Dengan cinta dan rasa syukur',215,y+395,13,ink,'center',true);txt(w.initials,215,y+455,32);txt('”',367,y+482,96);ornament(215,y+515,.23);}
+const monogramOffset=164;
+function ease(start:number,end:number,value:number){const fraction=Math.max(0,Math.min(1,(value-start)/(end-start)));return fraction*fraction*(3-2*fraction);}
+function quote(y:number){
+ rect(0,y,430,550,cream);
+ rect(20,y+18,390,515,cream,0,'#d7c7a3');
+ const fade=motion?ease(y-240,y+50,scroll):1;
+ g.save();g.globalAlpha=fade;
+ txt('Dua langkah, satu tujuan',215,y+263,28,ink,'center',true);
+ paragraph('Dari jalan yang berbeda, kami bertemu dan memilih melangkah bersama, dengan doa dan rasa syukur.',215,y+320,285,17);
+ rule(181,y+224,249,y+224,'#b59b74');
+ g.restore();
+ if(!motion)txt(w.initials,215,y+monogramOffset,70,ink,'center',true);
+}
+function flowingNames(quoteStart:number){
+ const centre=Math.min(quoteStart*.4,335);
+ const fraction=Math.max(0,Math.min(1,scroll/(quoteStart*.88)));
+ const gather=ease(0,.92,fraction);
+ const suffixAlpha=1-ease(.03,.45,fraction);
+ const toY=quoteStart+monogramOffset;
+ for(const [name,fromY,finishX] of [[w.groom,centre-63,153],[w.bride,centre+67,277]] as const){
+  const y=fromY+(toY-fromY)*fraction;
+  const fontSize=59+17*gather;
+  g.font=`${fontSize}px Georgia, serif`;
+  const firstWidth=g.measureText(name[0]).width;
+  const startX=215-g.measureText(name).width/2+firstWidth/2;
+  const x=startX+(finishX-startX)*gather;
+  const color=y<quoteStart?white:ink;
+  txt(name[0],x,y,fontSize,color);
+  if(suffixAlpha>0){g.save();g.globalAlpha=suffixAlpha;txt(name.slice(1),x+firstWidth/2,y,fontSize,color,'left');g.restore();}
+ }
+ const ampY=centre+2+(toY-centre-2)*fraction;
+ txt('&',215,ampY,52-9*gather,ampY<quoteStart?white:'#856742','center',true);
+}
+let inkStartedAt:number|null=null;
+function writeBismillah(y:number){
+ const text='بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
+ const screenY=y-scroll;
+ if(screenY>viewH*.93)inkStartedAt=null;
+ if(opened&&motion&&inkStartedAt===null&&screenY<viewH*.73)inkStartedAt=time;
+ const elapsed=inkStartedAt===null?0:time-inkStartedAt;
+ const progress=!motion||screenY<55?1:Math.min(1,elapsed/1350);
+ if(progress===0)return 0;
+
+ g.save();
+ g.font='29px "Traditional Arabic", "Times New Roman", serif';
+ g.fillStyle=ink;g.textAlign='center';g.textBaseline='middle';g.direction='rtl';
+ if(progress<1){
+  const metrics=g.measureText(text);
+  const right=215+metrics.actualBoundingBoxRight+2;
+  const width=metrics.actualBoundingBoxLeft+metrics.actualBoundingBoxRight+4;
+  const upperWidth=width*Math.max(0,(progress-.05)/.95);
+  g.beginPath();
+  g.rect(right-upperWidth,y-43,upperWidth,31);
+  g.rect(right-width*progress,y-12,width*progress,48);
+  g.clip();
+ }
+ g.fillText(text,215,y);
+ g.restore();
+ return !motion||screenY<55?1:ease(990,1550,elapsed);
+}
+function revealPortrait(image:number,y:number,height:number,fromX:number,name:string,relation:string,parents:string){
+ const entrance=motion?ease(y-viewH*.91,y-viewH*.39,scroll):1;
+ g.save();
+ g.globalAlpha=entrance;
+ g.translate(fromX*(1-entrance),23*(1-entrance));
+ rect(43,y-5,344,height+10,'#fdfaf2',0,'#d7c7a3');
+ photograph(image,48,y,334,height,0,.29);
+ txt(name,215,y+height+50,35);
+ txt(relation,215,y+height+91,13);
+ txt(parents,215,y+height+119,15);
+ g.restore();
+}
 function couple(y:number){
- rect(0,y,430,1400,cream);txt('بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',215,y+66,27);paragraph('Dengan memohon rahmat Allah SWT, kami bermaksud menyelenggarakan pernikahan kami.',215,y+124,310,14);
- photograph(2,48,y+215,334,400);txt(w.brideFull,215,y+665,35);txt('Putri dari',215,y+706,13);txt(w.brideParents,215,y+734,15);txt('&',215,y+795,46,ink,'center',true);
- photograph(3,48,y+856,334,360);txt(w.groomFull,215,y+1267,35);txt('Putra dari',215,y+1308,13);txt(w.groomParents,215,y+1336,15);
+ rect(0,y,430,1400,cream);
+ const inkCaption=writeBismillah(y+82);
+ g.save();g.globalAlpha=inkCaption;
+ txt('Bismillahirrahmanirrahim',215,y+122,15,ink,'center',true);
+ paragraph('Dengan memohon rahmat Allah SWT, kami bermaksud menyelenggarakan pernikahan kami.',215,y+156,310,14);g.restore();
+ revealPortrait(2,y+215,400,-18,w.brideFull,'Putri dari',w.brideParents);
+ txt('&',215,y+795,46,ink,'center',true);
+ revealPortrait(3,y+856,360,18,w.groomFull,'Putra dari',w.groomParents);
 }
 function saveDate(){const start=new Date(w.date);const end=new Date(start.getTime()+6*3600000);const fmt=(d:Date)=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');const stamp=fmt(new Date());const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Lima Kisah//Timeless Memories//ID','BEGIN:VEVENT','UID:dane-nadia@limakisah.local',`DTSTAMP:${stamp}`,`DTSTART:${fmt(start)}`,`DTEND:${fmt(end)}`,`SUMMARY:Pernikahan ${w.bride} dan ${w.groom}`,`LOCATION:${w.venue} - ${w.address}`,'END:VEVENT','END:VCALENDAR'];const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/calendar;charset=utf-8'}));a.download='undangan-pernikahan.ics';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);note('Tanggal acara berhasil diunduh.');}
-function events(y:number){rect(0,y,430,1000,cream);txt('Acara',215,y+62,44);paragraph('Dengan penuh kebahagiaan, kami mengundang Anda untuk merayakan hari istimewa ini.',215,y+129,310,15);
- for(let i=0;i<2;i++){const yy=y+245+i*335;rule(155,yy-36,275,yy-36,ink);txt(i?'Resepsi':'Akad Nikah',215,yy+5,33);txt(w.dateLabel,215,yy+57,15);txt(i?w.reception:w.akad,215,yy+88,14);txt(w.venue,215,yy+133,21);txt(w.address,215,yy+162,14);button(`calendar-${i}`,'Simpan tanggal  ↓',132,yy+200,166,36,saveDate);}
- button('map','Navigasi lokasi  ↗',125,y+925,180,40,()=>window.open(w.mapUrl,'_blank','noopener,noreferrer'));
+function eventBackdrop(y:number,height:number){
+ if(scroll+viewH<y||scroll>y+height)return;
+ g.save();g.beginPath();g.rect(0,y,430,height);g.clip();
+ if(motion){
+  const overscan=65;
+  const frameTop=Math.max(y,Math.min(scroll,y+height-viewH));
+  const drift=40*(ease(y-viewH,y+height,scroll)*2-1);
+  photograph(venuePhoto,0,frameTop-overscan+drift,430,viewH+2*overscan,.12,.23);
+ }else{
+  photograph(venuePhoto,0,y,430,height,.12,.23);
+ }
+ const shade=g.createLinearGradient(0,y,0,y+height);
+ shade.addColorStop(0,'#20160edb');shade.addColorStop(.43,'#21170e25');shade.addColorStop(1,'#21170e99');
+ rect(0,y,430,height,shade);
+ const fade=g.createLinearGradient(0,y+height-110,0,y+height);
+ fade.addColorStop(0,chapterSepiaClear);fade.addColorStop(1,chapterSepia);
+ rect(0,y+height-110,430,110,fade);g.restore();
 }
-function story(y:number){photograph(4,0,y,430,760,.64);txt('Kisah Cinta',215,y+70,42,white);rule(215,y+165,215,y+650,'#fffdf755');const entries=[['2022','Pertemuan pertama','Sebuah pertemuan sederhana menjadi awal cerita yang tak pernah kami duga.'],['2025','Memilih bersama','Lewat banyak percakapan dan perjalanan, kami menemukan rumah dalam satu sama lain.'],['2027','Menuju selamanya','Dengan doa keluarga, kami memulai babak baru dan mengikat janji sehidup semati.']];entries.forEach(([year,title,body],i)=>{const yy=y+180+i*174;rect(210,yy-5,10,10,cream,5);rect(45,yy+20,340,126,'#15120de0',4);txt(`${year} / ${title}`,215,yy+47,20,white);paragraph(body,215,yy+80,290,13,white);});}
+function events(y:number){
+ eventBackdrop(y,eventHeight);
+ txt('Acara',215,y+62,44,white);
+ paragraph('Kami menantikan kehadiran dan doa restu Anda.',215,y+126,310,15,white);
+ for(let i=0;i<2;i++){
+  const yy=y+245+i*335;
+  const cardTop=yy-63;
+  const entrance=motion?ease(cardTop-viewH*.91,cardTop-viewH*.45,scroll):1;
+  g.save();g.globalAlpha=entrance;
+  g.translate((i===0?-19:19)*(1-entrance),32*(1-entrance));
+  rect(39,yy-63,352,326,'#fcf6e9ed',6,'#d7c7a3');
+  rule(155,yy-36,275,yy-36,'#a58a63');
+  txt(i?'Resepsi':'Akad Nikah',215,yy+5,33);
+  txt(w.dateLabel,215,yy+57,15);
+  txt(i?w.reception:w.akad,215,yy+88,14);
+  txt(w.venue,215,yy+133,21);
+  txt(w.address,215,yy+162,14);
+  button(`calendar-${i}`,'Simpan tanggal  ↓',132,yy+200,166,36,saveDate);
+  g.restore();
+ }
+ button('map','Navigasi lokasi  ↗',125,y+910,180,40,()=>window.open(w.mapUrl,'_blank','noopener,noreferrer'));
+}
+function chapterDivider(y:number){
+ rect(0,y,430,chapterGap,chapterSepia);
+ const middle=y+chapterGap/2;
+ const unfold=motion?ease(middle-viewH*.78,middle-viewH*.48,scroll):1;
+ if(unfold===0)return;
+ g.save();g.globalAlpha=unfold;
+ rule(202-62*unfold,middle,202,middle,'#c4a783');
+ rule(228,middle,228+62*unfold,middle,'#c4a783');
+ rect(212,middle-3,6,6,'#cdb18b',3);
+ g.restore();
+}
+function enterSection(y:number,side=0){
+ const amount=motion?ease(y-viewH*.9,y-viewH*.51,scroll):1;
+ g.save();g.globalAlpha*=amount;
+ g.translate(side*(1-amount),24*(1-amount));
+}
+function story(y:number){
+ if(scroll+viewH<y||scroll>y+760)return;
+ rect(0,y,430,760,chapterSepia);
+ const entrance=motion?ease(y-viewH*.83,y-viewH*.34,scroll):1;
+ g.save();g.globalAlpha=entrance;
+ photograph(4,0,y,430,760,.64);
+ g.restore();
+ const fade=g.createLinearGradient(0,y,0,y+115);
+ fade.addColorStop(0,chapterSepia);fade.addColorStop(1,chapterSepiaClear);
+ rect(0,y,430,115,fade);
+ enterSection(y+101);
+ txt('Kisah Cinta',215,y+119,42,white);
+ g.restore();
+ const lineStart=y+165,lineEnd=y+650;
+ const reach=motion?Math.max(lineStart,Math.min(lineEnd,scroll+viewH*.68)):lineEnd;
+ rule(215,lineStart,215,reach,'#fffdf788');
+ const entries=[['2022','Pertemuan pertama','Sebuah pertemuan sederhana menjadi awal cerita yang tak pernah kami duga.'],['2025','Memilih bersama','Lewat banyak percakapan dan perjalanan, kami menemukan rumah dalam satu sama lain.'],['2027','Menuju selamanya','Dengan doa keluarga, kami memulai babak baru dan mengikat janji sehidup semati.']];
+ entries.forEach(([year,title,body],i)=>{
+  const yy=y+180+i*174;
+  enterSection(yy);
+  rect(211,yy-4,8,8,cream,4);
+  g.restore();
+  enterSection(yy+20,i%2===0?-20:20);
+  rect(45,yy+20,340,126,'#15120de0',4);
+  txt(`${year} / ${title}`,215,yy+47,20,white);
+  paragraph(body,215,yy+80,290,13,white);
+  g.restore();
+ });
+}
 let gallerySlide=0;
+let galleryTransition:{previous:number;direction:number;started:number}|null=null;
+function changeGallerySlide(direction:number){
+ if(motion&&galleryTransition&&time-galleryTransition.started<430)return;
+ galleryTransition=motion?{previous:gallerySlide,direction,started:time}:null;
+ gallerySlide=(gallerySlide+direction+4)%4;
+}
 function showPhoto(id:number){const image=images[id];if(!image.complete||!image.naturalWidth)return;const dialog=document.createElement('dialog');const img=document.createElement('img');img.src=image.src;img.alt=`Foto kenangan ${id-3}`;const z=Math.min((W-90)/image.naturalWidth,(H-150)/image.naturalHeight,1);img.width=Math.floor(image.naturalWidth*z);img.height=Math.floor(image.naturalHeight*z);const label=document.createElement('p');label.textContent='Foto demo dari referensi Timeless Snapshot / Wevitation';const close=document.createElement('button');close.textContent='Tutup foto';close.onclick=()=>dialog.close();dialog.append(img,label,close);dialog.onclose=()=>dialog.remove();document.body.append(dialog);dialog.showModal();}
-function gallery(y:number){rect(0,y,430,1140,cream);txt('Galeri',215,y+65,44);txt('A few moments, a lifetime of memories.',215,y+112,14,ink,'center',true);photograph(4+gallerySlide,25,y+160,380,440);button('gallery-prev','‹',38,y+355,35,35,()=>gallerySlide=(gallerySlide+3)%4,'#00000088',white,27);button('gallery-next','›',357,y+355,35,35,()=>gallerySlide=(gallerySlide+1)%4,'#00000088',white,27);
- for(let i=0;i<4;i++){const x=25+(i%2)*196,yy=y+622+Math.floor(i/2)*235;photograph(4+i,x,yy,184,220);const m=g.getTransform(),p=m.transformPoint({x,y:yy});hits.set(`photo-hit-${i}`,{x:p.x,y:p.y,w:184*scale,h:220*scale,action:()=>showPhoto(4+i)});button(`gallery-photo-${i}`,'⊕',x+145,yy+182,30,29,()=>showPhoto(4+i),'#00000099',white,19);}
+function gallery(y:number){
+ rect(0,y,430,1140,cream);
+ enterSection(y+44);
+ txt('Galeri',215,y+65,44);txt('A few moments, a lifetime of memories.',215,y+112,14,ink,'center',true);
+ g.restore();
+ enterSection(y+160);
+ g.save();g.beginPath();g.rect(25,y+160,380,440);g.clip();
+ const swap=galleryTransition&&motion?galleryTransition:null;
+ const progress=swap?ease(0,430,time-swap.started):1;
+ if(swap&&progress<1){
+  const distance=380*swap.direction;
+  photograph(4+swap.previous,25-distance*progress,y+160,380,440);
+  photograph(4+gallerySlide,25+distance*(1-progress),y+160,380,440);
+ }else{
+  photograph(4+gallerySlide,25,y+160,380,440);
+  galleryTransition=null;
+ }
+ g.restore();
+ button('gallery-prev','‹',38,y+355,35,35,()=>changeGallerySlide(-1),'#00000088',white,27);
+ button('gallery-next','›',357,y+355,35,35,()=>changeGallerySlide(1),'#00000088',white,27);
+ g.restore();
+ for(let i=0;i<4;i++){
+  const x=25+(i%2)*196,yy=y+622+Math.floor(i/2)*235;
+  enterSection(yy+(i%2)*47,i%2===0?-15:15);
+  photograph(4+i,x,yy,184,220);
+  const m=g.getTransform(),p=m.transformPoint({x,y:yy});
+  hits.set(`photo-hit-${i}`,{x:p.x,y:p.y,w:184*scale,h:220*scale,action:()=>showPhoto(4+i)});
+  button(`gallery-photo-${i}`,'⊕',x+145,yy+182,30,29,()=>showPhoto(4+i),'#00000099',white,19);
+  g.restore();
+ }
 }
 type Response={name:string;attendance:string;message:string;at:string};
 function responses():Response[]{try{const data=JSON.parse(localStorage.getItem('timeless-responses')||'[]');return Array.isArray(data)?data.filter(x=>x&&typeof x.name==='string'&&typeof x.message==='string'):[];}catch{return [];}}
@@ -93,13 +286,29 @@ function responseDialog(wishOnly=false){if(document.querySelector('dialog'))retu
 }
 function noteToast(){note('Terima kasih! Jawaban tersimpan di browser ini.');}
 function gift(){const d=document.createElement('dialog');const h=document.createElement('h2');h.textContent='Tanda Kasih';const p=document.createElement('p');p.textContent='Doa dan kehadiran Anda adalah hadiah terindah bagi kami.';const p2=document.createElement('p');p2.textContent='Informasi rekening atau alamat kado dapat diisi oleh pasangan.';const b=document.createElement('button');b.textContent='Tutup';b.onclick=()=>d.close();d.append(h,p,p2,b);d.onclose=()=>d.remove();document.body.append(d);d.showModal();}
-function rsvp(y:number){rect(0,y,430,430,cream);txt('RSVP',215,y+65,44);paragraph('Kehadiran Anda akan menjadi bagian terindah dari hari bahagia kami.',215,y+124,310,15);button('rsvp','Konfirmasi Kehadiran',109,y+203,212,42,()=>responseDialog());txt('Tanda Kasih',215,y+301,30);button('gift','Kirim Kado  ♡',142,y+351,146,39,gift);}
+function rsvp(y:number){
+ rect(0,y,430,430,cream);
+ enterSection(y+18);
+ rect(31,y+18,368,242,'#efe5d7',5,'#d7c7a3');
+ txt('RSVP',215,y+65,44);
+ paragraph('Kehadiran Anda akan menjadi bagian terindah dari hari bahagia kami.',215,y+124,310,15);
+ button('rsvp','Konfirmasi Kehadiran',109,y+203,212,42,()=>responseDialog());
+ g.restore();
+ enterSection(y+279);
+ rect(31,y+279,368,132,'#fdf7ec',5,'#d7c7a3');
+ txt('Tanda Kasih',215,y+311,30);
+ button('gift','Kirim Kado  ♡',142,y+351,146,39,gift);
+ g.restore();
+}
 function wishes(y:number){rect(0,y,430,690,cream);txt('Ucapan & Doa',215,y+66,40);paragraph('Titipkan doa dan harapan baik untuk perjalanan baru kami.',215,y+122,300,15);button('wish','Tulis ucapan  ↗',128,y+196,174,41,()=>responseDialog(true));const records=responses().filter(x=>x.message).slice(0,3);if(!records.length){rule(70,y+307,360,y+307,'#c9bfab');txt('Ruang untuk doa-doa terindah.',215,y+375,22,ink,'center',true);paragraph('Jadilah yang pertama meninggalkan ucapan untuk kami.',215,y+427,290,14);}else records.forEach((entry,i)=>{const yy=y+292+i*120;txt(entry.name.slice(0,35),44,yy,16,ink,'left');paragraph(entry.message.slice(0,125),215,yy+35,340,13);rule(44,yy+93,386,yy+93,'#d8cfbd');});}
 function closing(y:number){photograph(0,0,y,430,600,.52);paragraph('Atas kehadiran dan doa restu Anda, kami mengucapkan terima kasih.',215,y+123,306,17,white);txt('Dengan cinta,',215,y+256,17,white);txt(w.couple,215,y+315,43,white);txt(w.shortDate,215,y+385,14,white);txt(theme.name,215,y+485,12,white);txt('Foto demo mengikuti referensi Wevitation',215,y+517,10,white);button('top','Kembali ke awal  ↑',130,y+550,170,32,()=>go(0),cream,ink,12);}
 function chooseTheme(){if(document.querySelector('dialog'))return;const d=document.createElement('dialog');const title=document.createElement('h2');title.textContent='Dane & Nadia — Pilihan Konsep';d.append(title);for(const item of concepts){const row=document.createElement('p'),b=document.createElement('button');b.textContent=`${item.id}. ${item.name}`;b.onclick=()=>{audio.pause();location.href=`${assetBase}${item.id}/`;};row.append(b);d.append(row);}const close=document.createElement('button');close.textContent='Tutup';close.onclick=()=>d.close();d.append(close);d.onclose=()=>d.remove();document.body.append(d);d.showModal();}
 function controls(){const x=left?25:12;button('themes',left?'Timeless Original · Pilih konsep  ▾':'Original  ▾',x,left?34:12,left?242:113,32,chooseTheme,cream,ink,12);if(opened){const mx=left?20:W-139,my=left?H-164:12;button('music',audio.paused?'♫ Putar musik':'♫ Jeda musik',mx,my,127,34,()=>{if(audio.paused)void playMusic();else audio.pause();},ink,cream,12);buttons.get('music')!.setAttribute('aria-label',`${audio.paused?'Putar':'Jeda'} musik ${theme.musicTitle}`);}}
 function nav(){const width=Math.min(panel-36,300),xx=left+(panel-width)/2,yy=H-65;rect(xx,yy,width,51,cream,27);const items:[keyof typeof sections,string,string][]=[['home','Awal','▤'],['couple','Pasangan','♡'],['gallery','Galeri','▧'],['rsvp','RSVP dan kado','♧'],['wish','Ucapan','···']];const current=scroll<sections.couple?'home':scroll<sections.gallery?'couple':scroll<sections.rsvp?'gallery':scroll<sections.wish?'rsvp':'wish';items.forEach(([section,label,icon],i)=>{const x=xx+7+i*(width-14)/5;button(`nav-${section}`,icon,x,yy+5,(width-14)/5,41,()=>go(sections[section]),current===section?ink:cream,current===section?cream:ink,23);buttons.get(`nav-${section}`)!.setAttribute('aria-label',label);});}
-function render(now:number){requestAnimationFrame(render);if(document.hidden||now-last<32)return;const delta=Math.min(now-last,100);last=now;if(motion)time+=delta;scroll=reduced?target:scroll+(target-scroll)*.17;if(opened)coverAlpha=Math.max(0,coverAlpha-(reduced?1:.06));hits.clear();rect(0,0,W,H,'#15120d');background();g.save();g.beginPath();g.rect(left,0,panel,H);g.clip();g.translate(left,0);g.scale(scale,scale);rect(0,0,430,viewH,cream);g.save();g.translate(0,-scroll);openingPage(0);quote(Math.max(viewH,620));couple(sections.couple);events(sections.event);story(sections.story);gallery(sections.gallery);rsvp(sections.rsvp);wishes(sections.wish);closing(sections.closing);g.restore();
+function render(now:number){requestAnimationFrame(render);if(document.hidden||now-last<32)return;const delta=Math.min(now-last,100);last=now;if(motion)time+=delta;scroll=motion?scroll+(target-scroll)*.17:target;if(opened)coverAlpha=Math.max(0,coverAlpha-(motion?.06:1));hits.clear();rect(0,0,W,H,'#15120d');background();g.save();g.beginPath();g.rect(left,0,panel,H);g.clip();g.translate(left,0);g.scale(scale,scale);rect(0,0,430,viewH,cream);g.save();g.translate(0,-scroll);openingPage(0);const quoteStart=Math.max(viewH,620);quote(quoteStart);couple(sections.couple);events(sections.event);chapterDivider(sections.event+eventHeight);story(sections.story);gallery(sections.gallery);rsvp(sections.rsvp);wishes(sections.wish);closing(sections.closing);
+ if(motion&&scroll<sections.couple){flowingNames(quoteStart);}
+ if(scroll+viewH>quoteStart+418&&scroll<sections.couple+48){const start=quoteStart+418;const end=sections.couple+48;const reach=motion?ease(quoteStart-35,sections.couple-240,scroll):1;rule(215,start,215,start+(end-start)*reach,'#b59b74');}
+ g.restore();
  if(coverAlpha>0){g.save();g.globalAlpha=coverAlpha;g.translate(0,opened?-100*(1-coverAlpha):0);openingPage(0,true);g.restore();}g.restore();
  if(!opened){for(const [key] of hits)if(!['open','motion','background-mode','themes'].includes(key))hits.delete(key);for(const [key,b] of buttons)b.tabIndex=['open','motion','background-mode','themes'].includes(key)?0:-1;}else{for(const [key,b] of buttons)b.tabIndex=key==='open'?-1:0;nav();}controls();
  if(toast&&now<toastEnd){const width=Math.min(panel-30,370);rect(left+(panel-width)/2,H-117,width,38,'#1d1912ed',8);txt(toast,left+panel/2,H-98,11,cream,'center',false,true);}}
