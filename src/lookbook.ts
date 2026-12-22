@@ -1,6 +1,6 @@
 interface Theme {
   name: string; slug: string; tone: string; wash: string; colors: string[];
-  type: string; opening: string; details: string; photoPrefix?: string; photoPaths?: string[];
+  type: string; opening: string; details: string; photoPrefix?: string; photoPaths?: string[]; photoOrder?: number[];
 }
 const original: Theme = {
   name:'Original krem-sepia',slug:'original',tone:'#564130',wash:'#f8f4e8',colors:['#F8F4E8','#211D18','#D7C7A3'],
@@ -10,9 +10,9 @@ const original: Theme = {
 };
 const themes: Theme[] = [
   original,
-  {name:'The Editorial',slug:'editorial',tone:'#711f2c',wash:'#f8f3e8',colors:['#F8F3E8','#241C19','#9E514F'],type:'Serif tebal dan judul besar.',opening:'Foto terbuka dari tengah seperti halaman majalah.',details:'Jadwal akad dan resepsi langsung terlihat setelah sampul. Cocok untuk potret formal dan foto monokrom.'},
-  {name:'Garden Romance',slug:'garden-romance',tone:'#31462c',wash:'#edf0df',colors:['#F8F6E9','#31462C','#758955'],type:'Serif miring dengan bingkai lengkung.',opening:'Lingkaran melebar seperti bunga yang mekar.',details:'Tampilkan foto outdoor, buket, atau potret dengan cahaya alami.'},
-  {name:'Balinese Sunset',slug:'balinese-sunset',tone:'#622f26',wash:'#f6e7d7',colors:['#F6E7D7','#522B1F','#A8583E'],type:'Serif hangat dengan kontras terang dan gelap.',opening:'Foto bergeser vertikal seperti rol film.',details:'Pakai potret golden hour, lanskap pantai, atau foto siluet.'},
+  {name:'The Editorial',slug:'editorial',tone:'#711f2c',wash:'#f8f3e8',colors:['#F8F3E8','#241C19','#9E514F'],type:'Serif tebal dan judul besar.',opening:'Foto terbuka dari tengah seperti halaman majalah.',details:'Jadwal akad dan resepsi langsung terlihat setelah sampul. Cocok untuk potret formal dan foto monokrom.',photoOrder:[2,3]},
+  {name:'Garden Romance',slug:'garden-romance',tone:'#31462c',wash:'#edf0df',colors:['#F8F6E9','#31462C','#758955'],type:'Serif miring dengan bingkai lengkung.',opening:'Lingkaran melebar seperti bunga yang mekar.',details:'Tampilkan foto outdoor, buket, atau potret dengan cahaya alami.',photoOrder:[3,1,2]},
+  {name:'Balinese Sunset',slug:'balinese-sunset',tone:'#622f26',wash:'#f6e7d7',colors:['#F6E7D7','#522B1F','#A8583E'],type:'Serif hangat dengan kontras terang dan gelap.',opening:'Foto bergeser vertikal seperti rol film.',details:'Pakai potret golden hour, lanskap pantai, atau foto siluet.',photoOrder:[2,3]},
   {name:'Timeless Javanese',slug:'timeless-javanese',tone:'#244437',wash:'#f5efdf',colors:['#F5EFDF','#244437','#B49357'],type:'Serif klasik dengan garis emas tipis.',opening:'Lima foto sampul bisa digeser ke samping sebelum undangan dibuka.',details:'Contoh memakai satu seri foto pengantin Jawa. Siapkan potret berdua, potret masing-masing, dan detail busana adat.',photoPrefix:'javanese-portrait'},
   {name:'Modern Love',slug:'modern-love',tone:'#633e34',wash:'#f9f1e9',colors:['#F9F1E9','#392522','#996551'],type:'Judul sans tebal dan bingkai polaroid.',opening:'Foto polaroid terangkat untuk menampilkan pesan.',details:'Galeri tampil sebelum jadwal. Isi dengan foto candid, studio, dan detail kecil yang berarti.'},
 ];
@@ -25,6 +25,7 @@ const pageTitles = ['Sampul','Daftar isi',...themes.map(theme => theme.name),'Pa
 const pageIds = ['sampul','daftar-isi',...themes.map(theme => theme.slug),'panduan-foto','pilihan-elemen'];
 const pages = document.querySelector<HTMLElement>('#pages')!;
 const chapters = document.querySelector<HTMLElement>('#chapters')!;
+const chapterChoice = document.querySelector<HTMLSelectElement>('#chapter-choice')!;
 const previous = document.querySelector<HTMLButtonElement>('#previous')!;
 const next = document.querySelector<HTMLButtonElement>('#next')!;
 const progress = document.querySelector<HTMLElement>('#progress')!;
@@ -34,7 +35,7 @@ const numberedRoute = location.pathname.endsWith('/lookbook/');
 const assetRoot = numberedRoute ? '../collection/assets/' : 'assets/';
 const originalDemo = numberedRoute ? '../1/' : 'https://ardhie-pro.github.io/ardhie-pro/1/';
 const demo = (theme: Theme, index: number) => theme === original ? originalDemo : numberedRoute ? '../' + (index+1) + '/' : 'index-' + theme.slug + '.html';
-const photo = (theme: Theme, index: number) => theme.photoPaths?.[index] ?? assetRoot + (theme.photoPrefix ?? theme.slug) + '-' + index + '.jpg';
+const photo = (theme: Theme, index: number) => theme.photoPaths?.[index] ?? assetRoot + (theme.photoPrefix ?? theme.slug) + '-' + (theme.photoOrder?.[index] ?? index) + '.jpg';
 const section = (id: string, classes: string, content: string) =>
   '<section id="' + id + '" class="page ' + classes + '" aria-labelledby="' + id + '-title">' + content + '</section>';
 const thumb = (theme: Theme, index: number) =>
@@ -47,7 +48,8 @@ pages.insertAdjacentHTML('beforeend',section('sampul','cover',
   '<p class="lede">Enam pilihan undangan dengan contoh foto dan elemen yang bisa kamu pilih untuk hari pernikahanmu.</p>'+
   '<div class="cover-actions"><a class="cta" href="#daftar-isi">Buka lookbook →</a>'+
   '<a class="cta cover-original" href="'+originalDemo+'">Original krem-sepia ↗</a></div></div><div class="cover-collage" aria-hidden="true">'+
-  [original,themes[4],themes[1]].map(theme=>'<img src="'+photo(theme,0)+'" alt="">').join('')+'</div>'));
+  '<img class="cover-portrait" src="'+photo(original,0)+'" alt="" fetchpriority="high">'+
+  '<div class="cover-side">'+[themes[4],themes[1]].map(theme=>'<img src="'+photo(theme,0)+'" alt="">').join('')+'</div></div>'));
 
 pages.insertAdjacentHTML('beforeend',section('daftar-isi','',
   '<p class="kicker">Koleksi undangan</p><h2 id="daftar-isi-title">Daftar isi</h2>'+
@@ -65,18 +67,18 @@ for(const [index,theme] of themes.entries()){
     '<h3>Judul &amp; pembuka</h3><p>'+theme.type+' '+theme.opening+'</p>'+
     '<h3>Foto yang cocok</h3><p>'+theme.details+'</p></div></div>'+
     '<div class="examples"><h3>Contoh penempatan foto</h3><div class="photo-strip">'+
-    photoLabels.map((_,i)=>thumb(theme,i)).join('')+'</div></div>'+
+    photoLabels.slice(0,theme.photoOrder?.length ?? photoLabels.length).map((_,i)=>thumb(theme,i)).join('')+'</div></div>'+
     '<div class="theme-actions"><a class="cta" href="'+demo(theme,index)+'">Buka demo ↗</a>'+
     '<button type="button" class="cta alt" data-select-theme="'+theme.slug+'">Pilih tema ini →</button></div></div>'));
 }
 
 pages.insertAdjacentHTML('beforeend',section('panduan-foto','',
   '<h2 id="panduan-foto-title">Foto yang bisa kamu siapkan</h2>'+
-  '<p class="lede">Mulai dari 5 foto. Pilih foto beresolusi asli agar tetap tajam saat dipotong untuk sampul HP.</p>'+
+  '<p class="lede">Mulai dari 5 foto beresolusi asli. Sisakan ruang di atas kepala agar wajah tetap terlihat di layar HP.</p>'+
   '<div class="photo-guide">'+[
     [themes[4],0,'Sampul · 1 foto','Pilih potret vertikal dengan wajah di tengah dan ruang di atas untuk nama.'],
     [themes[2],2,'Kisah & galeri · 3 foto','Campurkan potret dekat, foto seluruh badan, dan satu detail seperti buket atau cincin.'],
-    [themes[3],4,'Penutup · 1 foto','Pilih ekspresi candid atau foto dengan ruang kosong untuk tulisan terima kasih.'],
+    [themes[5],4,'Penutup · 1 foto','Pilih ekspresi candid atau foto dengan ruang kosong untuk tulisan terima kasih.'],
   ].map(([theme,index,name,copy])=>'<figure><img src="'+photo(theme as Theme,index as number)+'" alt="Contoh '+name+'" loading="lazy"><figcaption><strong>'+name+'</strong><p>'+copy+'</p></figcaption></figure>').join('')+
   '</div><p class="lede">Foto dalam lookbook ini adalah contoh dari paket tema. Untuk undangan jadi, siapkan foto yang ingin kamu tampilkan.</p>'));
 
@@ -92,6 +94,7 @@ pages.insertAdjacentHTML('beforeend',section('pilihan-elemen','',
   '<p class="hint">RSVP dan ucapan pada demo tersimpan di browser.</p></div></div>'));
 
 chapters.innerHTML=pageIds.map((id,index)=>pageLink(id,pageTitles[index])).join('');
+chapterChoice.innerHTML=pageIds.map((id,index)=>'<option value="'+id+'">'+pageTitles[index]+'</option>').join('');
 const themeChoice=document.querySelector<HTMLSelectElement>('#theme-choice')!;
 const summary=document.querySelector<HTMLTextAreaElement>('#summary')!;
 const copyStatus=document.querySelector<HTMLElement>('#copy-status')!;
@@ -104,6 +107,7 @@ function display() {
   active=Math.max(0,pageIds.indexOf(location.hash.slice(1)));
   sections.forEach((element,index)=>element.hidden=index!==active);
   links.forEach((link,index)=>index===active?link.setAttribute('aria-current','page'):link.removeAttribute('aria-current'));
+  chapterChoice.value=pageIds[active];
   previous.disabled=active===0;
   next.disabled=active===sections.length-1;
   progress.textContent=(active+1)+' / '+sections.length;
@@ -136,6 +140,7 @@ dialog.querySelector('button')!.onclick=()=>dialog.close();
 dialog.addEventListener('click',event=>{if(event.target===dialog) dialog.close();});
 previous.onclick=()=>move(-1);
 next.onclick=()=>move(1);
+chapterChoice.onchange=()=>{ location.hash=chapterChoice.value; };
 themeChoice.onchange=updateSummary;
 checkboxes.forEach(box=>box.onchange=updateSummary);
 document.querySelector<HTMLButtonElement>('#copy')!.onclick=async()=>{
