@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1c1925">
+  <meta name="description" content="Lookbook lima tema undangan Dane dan Nadia, dengan contoh foto, palet, dan elemen yang bisa dipilih.">
+  <title>Lookbook Undangan — Dane &amp; Nadia</title>
+  <link rel="stylesheet" href="book.css">
+</head>
+<body>
+  <header class="reader-head">
+    <a class="reader-brand" href="#sampul">Dane <i>&amp;</i> Nadia</a>
+    <a class="back" href="index.html" data-catalog>Katalog undangan <span aria-hidden="true">↗</span></a>
+  </header>
+  <div class="reader">
+    <aside class="chapters">
+      <nav aria-label="Daftar isi lookbook" id="chapters"></nav>
+    </aside>
+    <main id="pages" aria-label="Lookbook pilihan undangan">
+      <noscript><p>Buka <a href="index.html">katalog undangan</a> untuk melihat lima demo.</p></noscript>
+    </main>
+  </div>
+  <footer class="reader-foot" aria-label="Navigasi halaman">
+    <button id="previous" type="button">← <span>Sebelumnya</span></button>
+    <span id="progress" aria-live="polite"></span>
+    <button id="next" type="button"><span>Berikutnya</span> →</button>
+  </footer>
+  <dialog id="photo-dialog">
+    <button class="photo-close" type="button" aria-label="Tutup foto">×</button>
+    <img alt="">
+  </dialog>
+  <script src="book.js" defer></script>
+</body>
+</html>

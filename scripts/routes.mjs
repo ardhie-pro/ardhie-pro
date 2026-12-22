@@ -1,5 +1,44 @@
-import {mkdir,copyFile,writeFile} from 'node:fs/promises';
-for(let id=1;id<=5;id++){await mkdir(`dist/${id}`,{recursive:true});await copyFile('dist/index.html',`dist/${id}/index.html`);}
-await mkdir('dist/original',{recursive:true});await copyFile('dist/index.html','dist/original/index.html');
-await copyFile('dist/index.html','dist/404.html');await writeFile('dist/.nojekyll','');
-console.log('Five static routes ready: /1 /2 /3 /4 /5');
+import {mkdir,readFile,writeFile} from 'node:fs/promises';
+import ts from 'typescript';
+
+const directory = 'dist/collection/';
+for (const [name, source] of [['enhancements','collection-enhancements'], ['book','lookbook']]) {
+  const {outputText} = ts.transpileModule(await readFile('src/' + source + '.ts','utf8'), {
+    compilerOptions: {target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None},
+  });
+  await writeFile(directory + name + '.js', outputText);
+}
+
+const original = await readFile('dist/index.html','utf8');
+await mkdir('dist/original',{recursive:true});
+await writeFile('dist/original/index.html',original);
+
+const themes = ['editorial','garden-romance','balinese-sunset','timeless-javanese','modern-love'];
+for(const [index, name] of themes.entries()){
+  const route = 'dist/' + (index+1);
+  const invitation = await readFile(directory + 'index-' + name + '.html','utf8');
+  await mkdir(route,{recursive:true});
+  const numbered = invitation
+    .replaceAll('src="assets/', 'src="../collection/assets/')
+    .replace(/src="(invitation|enhancements)\.js"/g, 'src="../collection/$1.js"')
+    .replace('href="polish.css"', 'href="../collection/polish.css"')
+    .replace('href="index.html" data-collection', 'href="../" data-collection')
+    .replace('href="lookbook.html#', 'href="../lookbook/#');
+  await writeFile(route + '/index.html', numbered);
+}
+const catalog = await readFile(directory + 'index.html','utf8');
+const online = catalog
+  .replaceAll('src="assets/', 'src="./collection/assets/')
+  .replace('href="catalog.css"', 'href="./collection/catalog.css"')
+  .replace('href="lookbook.html"', 'href="./lookbook/"')
+  .replace(/href="index-[^"]+\.html" data-route="([1-5])"/g, 'href="./$1/" data-route="$1"');
+await writeFile('dist/index.html',online);
+await writeFile('dist/404.html',online);
+await writeFile('dist/.nojekyll','');
+const book = await readFile(directory + 'lookbook.html','utf8');
+await mkdir('dist/lookbook',{recursive:true});
+await writeFile('dist/lookbook/index.html',book
+  .replace('href="book.css"','href="../collection/book.css"')
+  .replace('src="book.js"','src="../collection/book.js"')
+  .replaceAll('href="index.html"','href="../"'));
+console.log('Katalog, lookbook, Original, dan lima undangan baru siap.');
