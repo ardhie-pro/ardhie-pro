@@ -37,12 +37,54 @@
     }
   });
 
+  let readingInMotion = false;
   function readInvitation(event?: MouseEvent) {
     if (event && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return;
     event?.preventDefault();
+    if (readingInMotion) return;
+    const sourcePaper = pullLetter.querySelector<HTMLElement>('[data-layer="letter-paper"]')!;
+    const from = sourcePaper.getBoundingClientRect();
     details.hidden = false;
+    const destination = letter.querySelector<HTMLElement>('[data-layer="letter-paper"]')!;
+    const paper = destination.getBoundingClientRect();
+    const margin = Math.max(12, (innerHeight - paper.height) / 2);
+    const readingTop = scrollY + paper.top - margin;
     history.replaceState(null, '', '#pesan');
-    letter.scrollIntoView({behavior: motion.matches ? 'instant' : 'smooth'});
+    letter.dataset.reading = '';
+    letter.focus({preventScroll:true});
+    window.scrollTo({top: readingTop, behavior:'instant'});
+    if (motion.matches || !from.width || !paper.width || from.bottom < 0 || from.top > innerHeight) return;
+
+    readingInMotion = true;
+    const panel = letter.getBoundingClientRect();
+    const to = destination.getBoundingClientRect();
+    const ratio = from.width / to.width;
+    const x = from.left - panel.left - (to.left - panel.left) * ratio;
+    const y = from.top - panel.top - (to.top - panel.top) * ratio;
+    const overlay = document.createElement('div');
+    const veil = document.createElement('div');
+    const flight = document.createElement('div');
+    overlay.className = 'reading-overlay';
+    overlay.setAttribute('aria-hidden','true');
+    veil.className = 'reading-veil';
+    flight.className = 'reading-flight';
+    Object.assign(flight.style, {left:`${panel.left}px`,top:`${panel.top}px`,width:`${panel.width}px`,height:`${panel.height}px`});
+    letterPieces.forEach(piece => flight.append(piece.cloneNode(true)));
+    overlay.append(veil,flight);
+    document.body.append(overlay);
+    letter.dataset.inFlight = '';
+    veil.animate([{opacity:.52},{opacity:.76,offset:.32},{opacity:0}], {duration:840,easing:'ease-in-out'});
+    const zoom = flight.animate([
+      {transform:`translate(${x}px,${y}px) scale(${ratio})`},
+      {transform:'translate(0,0) scale(1)'},
+    ], {duration:840,easing:'cubic-bezier(.22,.72,.22,1)'});
+    const settle = () => {
+      delete letter.dataset.inFlight;
+      overlay.remove();
+      readingInMotion = false;
+      if (location.hash === '#pesan') window.scrollTo({top:readingTop,behavior:'instant'});
+    };
+    void zoom.finished.then(settle,settle);
   }
 
   let opening = false;

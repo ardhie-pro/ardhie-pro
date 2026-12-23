@@ -1,5 +1,6 @@
 :root{color-scheme:dark;--panel:clamp(360px,38vw,520px);--ink:#f7f0e3;--leaf:#21271a;--gold:#dfcbaa}
 *{box-sizing:border-box}
+html{overflow-anchor:none}
 body{margin:0;background:var(--leaf);color:var(--ink);font-family:Georgia,serif}
 a{color:inherit}
 button{font:inherit}
@@ -32,6 +33,14 @@ main{width:var(--panel);margin-left:auto;position:relative;isolation:isolate;box
 .grab-letter{inset:7% 20% 57% 20%;z-index:3;touch-action:none;cursor:grab}
 .grab-letter:active{cursor:grabbing}
 .read-letter{position:absolute;z-index:3;top:56.7%;left:50%;transform:translateX(-50%);display:grid;place-items:center;min-height:44px;padding:10px 18px;white-space:nowrap;background:#59252c;color:#fff3de;border:1px solid #cba784;border-radius:999px;text-decoration:none;font:600 13px/1.2 Arial,sans-serif}
+.reading-overlay{position:fixed;inset:0;z-index:10;pointer-events:none}
+.reading-veil{position:absolute;inset:0;background:#171710;opacity:0}
+.reading-flight{position:absolute;transform-origin:0 0;filter:drop-shadow(0 14px 32px #17171077)}
+#pesan[data-in-flight]>.layer[data-layer^="letter-"]:not([data-layer="letter-flowers-bottom"]){visibility:hidden}
+#pesan[data-reading]>.layer[data-layer="backdrop"],
+#pesan[data-reading]>.layer[data-layer="envelope-body"],
+#pesan[data-reading]>.layer[data-layer="letter-flowers-bottom"]{filter:brightness(.62);transition:filter .5s ease}
+@media(prefers-reduced-motion:reduce){#pesan[data-reading]>.layer{transition:none}}
 .map{left:31.7%;top:35.6%;width:36.6%;height:5.7%}
 .gallery-frame{position:absolute;left:24.45%;top:45.52%;width:51.08%;height:28.72%;background:#38201b;overflow:hidden;border-radius:3.5%}
 .gallery-frame img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 42%}
