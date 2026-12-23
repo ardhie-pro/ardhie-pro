@@ -6,6 +6,14 @@
   const seal = document.querySelector<HTMLElement>('#amplop [data-layer="wax-seal"]')!;
   const closedEnvelope = document.querySelector<HTMLElement>('#amplop [data-layer="envelope-body"]')!;
   const letterPieces = letter.querySelectorAll<HTMLElement>('[data-layer^="letter-"]:not([data-layer="letter-flowers-bottom"])');
+  const envelopeScene = document.querySelector<HTMLElement>('#amplop')!;
+  const stage = envelopeScene.querySelector<HTMLElement>('.envelope-stage')!;
+  const flap = stage.querySelector<HTMLElement>('.envelope-flap')!;
+  const pullLetter = stage.querySelector<HTMLElement>('.pull-letter')!;
+  const grabLetter = envelopeScene.querySelector<HTMLAnchorElement>('.grab-letter')!;
+  const readLetter = envelopeScene.querySelector<HTMLAnchorElement>('.read-letter')!;
+  const pulledPosition = 'translateY(5.5%) scale(.66)';
+  letterPieces.forEach(piece => pullLetter.append(piece.cloneNode(true)));
   const gallery = document.querySelector<HTMLElement>('#galeri')!;
   const frame = gallery.querySelector<HTMLElement>('.gallery-frame')!;
   const galleryImage = frame.querySelector('img')!;
@@ -29,32 +37,81 @@
     }
   });
 
-  envelope.addEventListener('click', event => {
+  function readInvitation(event?: MouseEvent) {
+    if (event && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return;
+    event?.preventDefault();
+    details.hidden = false;
+    history.replaceState(null, '', '#pesan');
+    letter.scrollIntoView({behavior: motion.matches ? 'instant' : 'smooth'});
+  }
+
+  let opening = false;
+  envelope.addEventListener('click', async event => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    const firstOpen = details.hidden;
-    details.hidden = false;
-    if (firstOpen && !motion.matches) {
-      closedEnvelope.animate([
-        {transform: 'rotate(0)'},
-        {transform: 'rotate(-1.4deg) scale(1.025)'},
-        {transform: 'rotate(0)'},
-      ], {duration: 280, easing: 'ease-in-out'});
-      const liftSeal = seal.animate([
-        {opacity: 1, transform: 'translateY(0) rotate(0) scale(1)'},
-        {opacity: 0, transform: 'translateY(-22px) rotate(-16deg) scale(.7)'},
-      ], {duration: 300, easing: 'ease-in', fill: 'forwards'});
-      void liftSeal.finished.then(() => {
-        const rise = Math.round(letter.clientHeight * .14);
-        letterPieces.forEach(piece => piece.animate([
-          {opacity: 0, transform: `translateY(${rise}px)`},
-          {opacity: 1, transform: 'translateY(0)'},
-        ], {duration: 920, easing: 'cubic-bezier(.18,.7,.22,1)', fill: 'backwards'}));
-        letter.scrollIntoView({behavior: motion.matches ? 'instant' : 'smooth'});
-      }).catch(() => letter.scrollIntoView());
-    } else {
-      letter.scrollIntoView({behavior: motion.matches ? 'instant' : 'smooth'});
+    if (opening) return;
+    opening = true;
+    const sceneBox = envelopeScene.getBoundingClientRect();
+    const fitOffset = Math.max(0, sceneBox.height * .65 - innerHeight + 18);
+    window.scrollTo({top: scrollY + sceneBox.top + fitOffset, behavior: motion.matches ? 'instant' : 'smooth'});
+    envelopeScene.dataset.unsealed = '';
+    envelopeScene.setAttribute('aria-busy', 'true');
+    if (!motion.matches) {
+      await seal.animate([
+        {opacity: 1, transform: 'translateY(0) scale(1)'},
+        {opacity: .8, transform: 'translateY(-9px) scale(1.1)', offset: .35},
+        {opacity: 0, transform: 'translateY(-36px) rotate(-22deg) scale(.65)'},
+      ], {duration: 340, easing: 'ease-out', fill: 'forwards'}).finished.catch(() => {});
     }
+    seal.hidden = closedEnvelope.hidden = true;
+    stage.hidden = false;
+    envelopeScene.querySelectorAll<HTMLElement>('[data-layer="title"],[data-layer="envelope-caption"]')
+      .forEach(layer => { layer.hidden = true; });
+    if (!motion.matches) {
+      await flap.animate([
+        {transform: 'rotateX(0)'},
+        {transform: 'rotateX(-178deg)'},
+      ], {duration: 500, easing: 'cubic-bezier(.3,.1,.27,1)', fill: 'forwards'}).finished.catch(() => {});
+      const rise = pullLetter.animate([
+        {transform: 'translateY(64%) scale(.66)'},
+        {transform: 'translateY(3.5%) scale(.66)', offset: .86},
+        {transform: pulledPosition},
+      ], {duration: 1060, easing: 'cubic-bezier(.25,.65,.25,1)', fill: 'forwards'});
+      await rise.finished.catch(() => {});
+      pullLetter.style.transform = pulledPosition;
+      rise.cancel();
+    } else {
+      flap.style.transform = 'rotateX(-178deg)';
+      pullLetter.style.transform = pulledPosition;
+    }
+    envelope.hidden = true;
+    grabLetter.hidden = readLetter.hidden = false;
+    envelopeScene.removeAttribute('aria-busy');
+    readLetter.focus({preventScroll:true});
+  });
+  readLetter.addEventListener('click', readInvitation);
+  grabLetter.addEventListener('click', readInvitation);
+
+  let dragStart: number|null = null;
+  grabLetter.addEventListener('pointerdown', event => {
+    if (motion.matches || event.button !== 0 || !event.isPrimary) return;
+    dragStart = event.clientY;
+    grabLetter.setPointerCapture(event.pointerId);
+  });
+  grabLetter.addEventListener('pointermove', event => {
+    if (dragStart === null || !event.isPrimary) return;
+    const distance = Math.min(0, Math.max(-75, event.clientY - dragStart));
+    pullLetter.style.transform = `translateY(calc(5.5% + ${distance}px)) scale(.66)`;
+  });
+  grabLetter.addEventListener('pointerup', event => {
+    if (dragStart === null || !event.isPrimary) return;
+    if (event.clientY - dragStart < -40) readInvitation();
+    dragStart = null;
+    pullLetter.style.transform = pulledPosition;
+  });
+  grabLetter.addEventListener('pointercancel', () => {
+    dragStart = null;
+    pullLetter.style.transform = pulledPosition;
   });
 
   if ('IntersectionObserver' in window) {

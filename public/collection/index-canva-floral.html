@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#20281a">
   <meta name="description" content="Undangan pernikahan Dane Rizky dan Nadia Rahma dengan amplop segel, dekorasi bunga, dan galeri foto.">
   <title>Dane &amp; Nadia — Floral Velvet</title>
-  <link rel="stylesheet" href="../canva/scene.css">
-  <script src="../canva/player.js" defer></script>
+  <link rel="stylesheet" href="../canva/scene.css?v=surat">
+  <script src="../canva/player.js?v=surat" defer></script>
 </head>
 <body>
   <a class="skip" href="#undangan">Langsung ke undangan</a>
@@ -42,7 +42,15 @@
       <img class="layer" data-layer="title" src="../canva/layers/02-title.webp" width="710" height="313" alt="" loading="eager" style="--x:15.27778%;--y:10.62500%;--w:65.74074%">
       <img class="layer" data-layer="envelope-caption" src="../canva/layers/02-envelope-caption.webp" width="372" height="35" alt="" loading="eager" style="--x:32.68519%;--y:66.97917%;--w:34.44444%">
       <!-- /canva-layers:2 -->
-      <a class="open-envelope hotspot" href="#pesan" aria-label="Buka amplop undangan"></a>
+      <div class="envelope-stage" hidden aria-hidden="true">
+        <div class="envelope-lining"></div>
+        <div class="envelope-flap"></div>
+        <div class="letter-window"><div class="pull-letter"></div></div>
+        <div class="envelope-pocket"></div>
+      </div>
+      <a class="open-envelope hotspot" href="#pesan" aria-label="Buka amplop undangan" aria-controls="details"></a>
+      <a class="grab-letter hotspot" href="#pesan" aria-label="Tarik atau buka kartu undangan" hidden></a>
+      <a class="read-letter" href="#pesan" hidden>Baca undangan ↑</a>
     </section>
 
     <div id="details">
