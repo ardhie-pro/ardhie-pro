@@ -8,6 +8,10 @@ for (const [name, source] of [['enhancements','collection-enhancements'], ['book
   });
   await writeFile(directory + name + '.js', outputText);
 }
+const canva = ts.transpileModule(await readFile('src/canva-invitation.ts','utf8'), {
+  compilerOptions: {target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None},
+});
+await writeFile('dist/canva/player.js',canva.outputText);
 
 const original = await readFile('dist/index.html','utf8');
 for (const route of ['1','original']) {
@@ -15,7 +19,7 @@ for (const route of ['1','original']) {
   await writeFile('dist/' + route + '/index.html',original);
 }
 
-const themes = ['editorial','garden-romance','balinese-sunset','timeless-javanese','modern-love'];
+const themes = ['editorial','garden-romance','balinese-sunset','timeless-javanese','modern-love','canva-floral'];
 for(const [index, name] of themes.entries()){
   const route = 'dist/' + (index+2);
   const invitation = await readFile(directory + 'index-' + name + '.html','utf8');
@@ -32,9 +36,10 @@ const catalog = await readFile(directory + 'index.html','utf8');
 const online = catalog
   .replaceAll('src="assets/', 'src="./collection/assets/')
   .replaceAll('src="../timeless/', 'src="./timeless/')
+  .replaceAll('src="../canva/', 'src="./canva/')
   .replace('href="catalog.css', 'href="./collection/catalog.css')
   .replace('href="lookbook.html"', 'href="./lookbook/"')
-  .replace(/href="[^"]+" data-route="([1-6])"/g, 'href="./$1/" data-route="$1"');
+  .replace(/href="[^"]+" data-route="(\d+)"/g, 'href="./$1/" data-route="$1"');
 await writeFile('dist/index.html',online);
 await writeFile('dist/404.html',online);
 await writeFile('dist/.nojekyll','');
@@ -44,4 +49,4 @@ await writeFile('dist/lookbook/index.html',book
   .replace('href="book.css','href="../collection/book.css')
   .replace('src="book.js','src="../collection/book.js')
   .replaceAll('href="index.html"','href="../"'));
-console.log('Katalog, lookbook, dan enam undangan siap.');
+console.log('Katalog, lookbook, dan tujuh undangan siap.');

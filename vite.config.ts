@@ -10,6 +10,7 @@ export default defineConfig({
       const sources = {
         '/collection/enhancements.js':'collection-enhancements.ts',
         '/collection/book.js':'lookbook.ts',
+        '/canva/player.js':'canva-invitation.ts',
       };
       server.middlewares.use(async (request, response, next) => {
         const path = request.url?.split('?')[0];

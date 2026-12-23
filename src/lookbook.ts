@@ -15,6 +15,7 @@ const themes: Theme[] = [
   {name:'Balinese Sunset',slug:'balinese-sunset',tone:'#622f26',wash:'#f6e7d7',colors:['#F6E7D7','#522B1F','#A8583E'],type:'Serif hangat dengan kontras terang dan gelap.',opening:'Foto bergeser vertikal seperti rol film.',details:'Pakai potret golden hour, lanskap pantai, atau foto siluet.',photoOrder:[2,3]},
   {name:'Timeless Javanese',slug:'timeless-javanese',tone:'#244437',wash:'#f5efdf',colors:['#F5EFDF','#244437','#B49357'],type:'Serif klasik dengan garis emas tipis.',opening:'Lima foto sampul bisa digeser ke samping sebelum undangan dibuka.',details:'Contoh memakai satu seri foto pengantin Jawa. Siapkan potret berdua, potret masing-masing, dan detail busana adat.',photoPrefix:'javanese-portrait'},
   {name:'Modern Love',slug:'modern-love',tone:'#633e34',wash:'#f9f1e9',colors:['#F9F1E9','#392522','#996551'],type:'Judul sans tebal dan bingkai polaroid.',opening:'Foto polaroid terangkat untuk menampilkan pesan.',details:'Galeri tampil sebelum jadwal. Isi dengan foto candid, studio, dan detail kecil yang berarti.'},
+  {name:'Floral Velvet',slug:'canva-floral',tone:'#405132',wash:'#f1e9dc',colors:['#344129','#4B1519','#F1E9DC'],type:'Tipografi skrip, bingkai renda, dan tirai hijau.',opening:'Ketuk amplop bersegel untuk membuka kartu.',details:'Potret nuansa taman, foto candid, dan potret pasangan di dalam bingkai.',photoPaths:['page-1.webp','photo-2.webp','photo-3.webp','photo-4.webp','photo-5.webp'].map(file=>'../canva/'+file)},
 ];
 const options = [
   'Nama tamu pada sampul', 'Hitung mundur', 'Jadwal akad dan resepsi', 'Tautan Google Maps',
@@ -45,7 +46,7 @@ const pageLink = (id: string, name: string) => '<a href="#'+id+'">'+name+'</a>';
 
 pages.insertAdjacentHTML('beforeend',section('sampul','cover',
   '<div><p class="kicker">Dane &amp; Nadia</p><h1 id="sampul-title">Wedding <i>lookbook.</i></h1>'+
-  '<p class="lede">Enam pilihan undangan dengan contoh foto dan elemen yang bisa kamu pilih untuk hari pernikahanmu.</p>'+
+  '<p class="lede">Tujuh pilihan undangan dengan contoh foto dan elemen yang bisa kamu pilih untuk hari pernikahanmu.</p>'+
   '<div class="cover-actions"><a class="cta" href="#daftar-isi">Buka lookbook →</a>'+
   '<a class="cta cover-original" href="'+originalDemo+'">Original krem-sepia ↗</a></div></div><div class="cover-collage" aria-hidden="true">'+
   '<img class="cover-portrait" src="'+photo(original,0)+'" alt="" fetchpriority="high">'+
