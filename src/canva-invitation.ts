@@ -3,7 +3,9 @@
   const details = document.querySelector<HTMLElement>('#details')!;
   const envelope = document.querySelector<HTMLAnchorElement>('.open-envelope')!;
   const letter = document.querySelector<HTMLElement>('#pesan')!;
-  const letterImage = letter.querySelector('img')!;
+  const seal = document.querySelector<HTMLElement>('#amplop [data-layer="wax-seal"]')!;
+  const closedEnvelope = document.querySelector<HTMLElement>('#amplop [data-layer="envelope-body"]')!;
+  const letterPieces = letter.querySelectorAll<HTMLElement>('[data-layer^="letter-"]:not([data-layer="letter-flowers-bottom"])');
   const gallery = document.querySelector<HTMLElement>('#galeri')!;
   const frame = gallery.querySelector<HTMLElement>('.gallery-frame')!;
   const galleryImage = frame.querySelector('img')!;
@@ -33,16 +35,21 @@
     const firstOpen = details.hidden;
     details.hidden = false;
     if (firstOpen && !motion.matches) {
-      const animation = envelope.animate([
-        {backgroundColor: 'transparent'},
-        {backgroundColor: '#f9e4c938'},
-        {backgroundColor: 'transparent'},
-      ], {duration: 200, easing: 'ease-out'});
-      void animation.finished.then(() => {
-        letterImage.animate([
-          {opacity: .55, transform: 'translateY(30px) scale(.99)'},
-          {opacity: 1, transform: 'translateY(0) scale(1)'},
-        ], {duration: 680, easing: 'cubic-bezier(.2,.74,.23,1)'});
+      closedEnvelope.animate([
+        {transform: 'rotate(0)'},
+        {transform: 'rotate(-1.4deg) scale(1.025)'},
+        {transform: 'rotate(0)'},
+      ], {duration: 280, easing: 'ease-in-out'});
+      const liftSeal = seal.animate([
+        {opacity: 1, transform: 'translateY(0) rotate(0) scale(1)'},
+        {opacity: 0, transform: 'translateY(-22px) rotate(-16deg) scale(.7)'},
+      ], {duration: 300, easing: 'ease-in', fill: 'forwards'});
+      void liftSeal.finished.then(() => {
+        const rise = Math.round(letter.clientHeight * .14);
+        letterPieces.forEach(piece => piece.animate([
+          {opacity: 0, transform: `translateY(${rise}px)`},
+          {opacity: 1, transform: 'translateY(0)'},
+        ], {duration: 920, easing: 'cubic-bezier(.18,.7,.22,1)', fill: 'backwards'}));
         letter.scrollIntoView({behavior: motion.matches ? 'instant' : 'smooth'});
       }).catch(() => letter.scrollIntoView());
     } else {
@@ -55,15 +62,22 @@
       for (const entry of entries) {
         if (!entry.isIntersecting) continue;
         reveal.unobserve(entry.target);
-        if (!motion.matches) {
-          entry.target.animate([
-            {opacity: .76, transform: 'translateY(16px)'},
-            {opacity: 1, transform: 'translateY(0)'},
-          ], {duration: 570, easing: 'cubic-bezier(.16,.72,.22,1)'});
-        }
+        if (motion.matches) continue;
+        entry.target.querySelectorAll<HTMLElement>('.layer:not([data-layer="backdrop"])').forEach((layer, index) => {
+          const kind = layer.dataset.layer ?? '';
+          const portrait = /portrait|polaroid|gallery-main/.test(kind);
+          const flowers = kind.startsWith('flowers');
+          const x = flowers ? (index % 2 ? 15 : -15) : 0;
+          const y = portrait ? 21 : 9;
+          layer.animate([
+            {opacity: 0, transform: `translate(${x}px,${y}px) scale(${portrait ? '.97' : '1'})`},
+            {opacity: 1, transform: 'translate(0,0) scale(1)'},
+          ], {duration: portrait ? 820 : 590, delay: Math.min(index * 54, 270),
+            easing: 'cubic-bezier(.16,.72,.22,1)', fill: 'backwards'});
+        });
       }
     }, {threshold: .18});
-    details.querySelectorAll('.scene:not(#pesan) .art').forEach(image => reveal.observe(image));
+    document.querySelectorAll('.scene:not(#pesan)').forEach(section => reveal.observe(section));
   }
 
   let activePhoto = 1;

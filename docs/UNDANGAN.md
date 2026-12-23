@@ -18,7 +18,7 @@ Halaman dan foto berada di public/collection. Logika animasi sumber berada di in
 
 Isi lookbook ada di src/lookbook.ts. Klien bisa membuka contoh foto, memilih tema, dan menyalin ringkasan elemen. Tombol Lookbook di setiap undangan menuju halaman tema terkait.
 
-Floral Velvet menggunakan sembilan halaman yang dirender dari ekspor Canva. Foto untuk galeri diambil dari aset yang tertanam di desain. Interaksi amplop, pergantian foto, dan animasi gulir berada di `src/canva-invitation.ts`. Desain sumber mencantumkan 23 Januari 2027 pada Save the Date dan 8 Agustus 2026 pada detail acara.
+Floral Velvet menyusun sembilan halaman dari layer transparan yang diekspor terpisah dari Canva. Amplop, segel, kertas surat, dekorasi, judul, dan potret dapat dianimasikan sendiri. Aset berada di `public/canva/layers`, posisi aslinya tercatat di `public/collection/index-canva-floral.html`, dan animasi ada di `src/canva-invitation.ts`. Untuk mengekspor ulang layer dari PDF versi ini, jalankan `python scripts/extract-canva-layers.py "Undangan Pernikahan.pdf"` dengan Pillow, pypdf, dan pypdfium2. Desain sumber mencantumkan 23 Januari 2027 pada Save the Date dan 8 Agustus 2026 pada detail acara.
 
 Sampul Timeless Javanese memakai lima foto yang dapat digeser dengan sentuhan atau tombol panah. Foto contoh Jawa diambil oleh afiful huda dan tersedia dengan [lisensi Pexels](https://www.pexels.com/license/). Foto yang dipakai mencakup [potret dekat jendela](https://www.pexels.com/photo/29194858/), [potret berdua](https://www.pexels.com/photo/29194873/), [mempelai perempuan](https://www.pexels.com/photo/29194864/), [mempelai laki-laki](https://www.pexels.com/photo/29194868/), dan [potret akad](https://www.pexels.com/photo/29194870/).
 
