@@ -57,9 +57,14 @@ $canRecord = !$record || ($record['status'] === 'Hadir' && $record['time_out'] =
                     <span id="location-status" role="status">Lokasi belum diambil.</span>
                 </div>
                 <small class="geo-credit">
-                    Data wilayah dari <a href="https://www.geoboundaries.org/" target="_blank" rel="noopener">geoBoundaries</a> dan BPS.
-                    <?php if (reverseGeocodingEnabled()): ?>
-                        Alamat dari <a href="https://www.geoapify.com/" target="_blank" rel="noopener">Geoapify</a> dan <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>.
+                    <?php if (!reverseGeocodingEnabled()): ?>
+                        Admin perlu mengatur layanan pencarian alamat jalan.
+                    <?php endif ?>
+                    <?php if (setting('geoapify_key', '') !== ''): ?>
+                        Alamat dari <a href="https://www.geoapify.com/" target="_blank" rel="noopener">Geoapify</a>.
+                    <?php endif ?>
+                    <?php if (photonUrl() !== null): ?>
+                        Data alamat dari <a href="https://github.com/komoot/photon" target="_blank" rel="noopener">Photon</a> dan <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>.
                     <?php endif ?>
                 </small>
                 <label>Catatan <span class="muted">(opsional)</span>

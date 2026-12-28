@@ -7,6 +7,7 @@ return [
     'db_user' => 'absensi_mengaji',
     'db_password' => '',
     'geoapify_key' => '',
+    'photon_url' => '',
     'tz' => 'Asia/Jakarta',
     'secure_cookie' => false,
 ];

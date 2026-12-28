@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 const LOCATION_GEOAPIFY = 1;
 const LOCATION_BOUNDARIES = 2;
+const LOCATION_PHOTON = 3;
 
 function coordinate(string $value, int $limit): float
 {
@@ -30,13 +31,24 @@ function namedLocation(string $value): ?string
 
 function reverseGeocodingEnabled(): bool
 {
-    return setting('geoapify_key', '') !== '' && function_exists('curl_init');
+    return function_exists('curl_init') && (setting('geoapify_key', '') !== '' || photonUrl() !== null);
+}
+
+function photonUrl(): ?string
+{
+    $url = rtrim((string) setting('photon_url', ''), '/');
+    $parts = parse_url($url);
+    if (!is_array($parts) || !isset($parts['host']) || !in_array($parts['scheme'] ?? '', ['http', 'https'], true)
+        || isset($parts['query']) || isset($parts['fragment']) || isset($parts['user'])) {
+        return null;
+    }
+    return $url;
 }
 
 function recentLocation(float $lat, float $lng): ?array
 {
     $lookup = $_SESSION['location_lookup'] ?? [];
-    if (($lookup['lat'] ?? null) === $lat && ($lookup['lng'] ?? null) === $lng
+    if (($lookup['street_level'] ?? false) && ($lookup['lat'] ?? null) === $lat && ($lookup['lng'] ?? null) === $lng
         && $lookup['time'] >= time() - 300) {
         return ($lookup['name'] ?? null) !== null ? $lookup : null;
     }
@@ -54,17 +66,29 @@ function reverseLocation(): never
         echo '{"name":null}';
         exit;
     }
+    if (!reverseGeocodingEnabled()) {
+        http_response_code(503);
+        echo json_encode(['error' => 'Pencarian alamat jalan belum diatur oleh admin.']);
+        exit;
+    }
 
     $lookup = recentLocation($lat, $lng);
     $now = time();
     if ($lookup === null && ($_SESSION['location_lookup']['time'] ?? 0) <= $now - 2) {
-        $address = reverseGeocodingEnabled() ? geoapifyAddress($lat, $lng) : null;
+        $source = LOCATION_GEOAPIFY;
+        $address = setting('geoapify_key', '') !== '' ? geoapifyAddress($lat, $lng) : null;
+        $photon = photonUrl();
+        if ($address === null && $photon !== null) {
+            $source = LOCATION_PHOTON;
+            $address = photonAddress($photon, $lat, $lng);
+        }
         $lookup = [
             'lat' => $lat,
             'lng' => $lng,
             'time' => $now,
-            'name' => $address ?? boundaryName($lat, $lng),
-            'source' => $address !== null ? LOCATION_GEOAPIFY : LOCATION_BOUNDARIES,
+            'name' => $address,
+            'source' => $source,
+            'street_level' => $address !== null,
         ];
         $_SESSION['location_lookup'] = $lookup;
     }
@@ -82,7 +106,75 @@ function geoapifyAddress(float $lat, float $lng): ?string
         'format' => 'json',
         'apiKey' => setting('geoapify_key', ''),
     ]);
-    $request = curl_init('https://api.geoapify.com/v1/geocode/reverse?' . $query);
+    $response = geocodingResponse('https://api.geoapify.com/v1/geocode/reverse?' . $query);
+    $result = $response['results'][0] ?? null;
+    if (!is_array($result)) {
+        return null;
+    }
+    $street = field($result, 'street');
+    if ($street === '') {
+        return null;
+    }
+    $address = namedLocation(field($result, 'formatted'));
+    if ($address !== null && stripos($address, $street) !== false) {
+        return $address;
+    }
+    return formatStreetAddress($street, $result, $lat, $lng);
+}
+
+function photonAddress(string $url, float $lat, float $lng): ?string
+{
+    $query = http_build_query([
+        'lat' => sprintf('%.6F', $lat),
+        'lon' => sprintf('%.6F', $lng),
+        'radius' => '0.25',
+        'limit' => 3,
+    ]);
+    $response = geocodingResponse($url . '/reverse?' . $query . '&layer=house&layer=street');
+    $features = $response['features'] ?? [];
+    if (!is_array($features)) {
+        return null;
+    }
+    foreach ($features as $feature) {
+        $result = $feature['properties'] ?? null;
+        if (!is_array($result)) {
+            continue;
+        }
+        $street = field($result, 'street');
+        if ($street === '' && field($result, 'type') === 'street') {
+            $street = field($result, 'name');
+        }
+        if ($street !== '') {
+            $address = formatStreetAddress($street, $result, $lat, $lng);
+            if ($address !== null) {
+                return $address;
+            }
+        }
+    }
+    return null;
+}
+
+function formatStreetAddress(string $street, array $result, float $lat, float $lng): ?string
+{
+    $number = field($result, 'housenumber');
+    $district = field($result, 'district') ?: field($result, 'city_district');
+    $suburb = field($result, 'suburb') ?: field($result, 'locality');
+    $city = field($result, 'city') ?: field($result, 'county') ?: boundaryName($lat, $lng);
+    $province = field($result, 'state');
+    $postcode = field($result, 'postcode');
+    $parts = array_filter([
+        $street . ($number !== '' ? ' No. ' . $number : ''),
+        $suburb,
+        $district,
+        $city,
+        trim($province . ' ' . $postcode),
+    ]);
+    return namedLocation(implode(', ', array_unique($parts)));
+}
+
+function geocodingResponse(string $url): array
+{
+    $request = curl_init($url);
     curl_setopt_array($request, [
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_CONNECTTIMEOUT_MS => 1800,
@@ -91,12 +183,13 @@ function geoapifyAddress(float $lat, float $lng): ?string
     $body = curl_exec($request);
     $status = curl_getinfo($request, CURLINFO_RESPONSE_CODE);
     curl_close($request);
-    if (!is_string($body) || $status !== 200) {
-        return null;
+    if (is_string($body) && $status === 200) {
+        $response = json_decode($body, true);
+        if (is_array($response)) {
+            return $response;
+        }
     }
-    $response = json_decode($body, true);
-    $address = $response['results'][0]['formatted'] ?? null;
-    return is_string($address) ? namedLocation(trim(preg_replace('/\s+/u', ' ', $address) ?? '')) : null;
+    return [];
 }
 
 function boundaryName(float $lat, float $lng): ?string

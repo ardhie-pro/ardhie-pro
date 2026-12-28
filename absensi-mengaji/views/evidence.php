@@ -14,6 +14,8 @@
                title="Buka lokasi di peta"><?= h($place ?? 'Buka peta') ?> <span aria-hidden="true">↗</span></a>
             <?php if ((int) $record['location_source_' . $suffix] === LOCATION_GEOAPIFY): ?>
                 <small class="geo-credit"><a href="https://www.geoapify.com/" target="_blank" rel="noopener">Geoapify</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></small>
+            <?php elseif ((int) $record['location_source_' . $suffix] === LOCATION_PHOTON): ?>
+                <small class="geo-credit"><a href="https://github.com/komoot/photon" target="_blank" rel="noopener">Photon</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></small>
             <?php elseif ((int) $record['location_source_' . $suffix] === LOCATION_BOUNDARIES): ?>
                 <small class="geo-credit"><a href="https://www.geoboundaries.org/" target="_blank" rel="noopener">geoBoundaries</a> · BPS</small>
             <?php endif ?>

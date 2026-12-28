@@ -137,7 +137,7 @@ if (form) {
         const lat = position.coords.latitude.toFixed(6);
         const lng = position.coords.longitude.toFixed(6);
         const acquiredAt = Date.now();
-        locationStatus.textContent = 'GPS siap. Mencari nama lokasi…';
+        locationStatus.textContent = 'GPS siap. Mencari alamat jalan…';
         try {
             const response = await fetch('/lokasi', {
                 method: 'POST',
@@ -148,17 +148,22 @@ if (form) {
                 }),
                 signal: AbortSignal.timeout(10000),
             });
-            if (!response.ok || response.redirected) throw new Error('Lokasi');
-            const { name } = await response.json();
+            if (response.redirected) throw new Error('Lokasi');
+            const { name, error } = await response.json();
+            if (error) {
+                locationStatus.textContent = error;
+                return;
+            }
+            if (!response.ok) throw new Error('Lokasi');
             if (!name) {
-                locationStatus.textContent = 'Nama wilayah belum ditemukan. Perbarui lokasi GPS dan coba lagi.';
+                locationStatus.textContent = 'Nama jalan belum ditemukan. Perbarui lokasi GPS dan coba lagi.';
                 return;
             }
             latitude.value = lat;
             longitude.value = lng;
             locationName = name;
             locationTaken = acquiredAt;
-            locationStatus.textContent = `Lokasi: ${name}`;
+            locationStatus.textContent = `Alamat: ${name}`;
         } catch {
             locationStatus.textContent = 'Pencarian lokasi gagal. Periksa koneksi, lalu ambil lokasi lagi.';
         } finally {

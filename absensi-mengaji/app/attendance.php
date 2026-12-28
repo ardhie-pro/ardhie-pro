@@ -47,25 +47,28 @@ function stampAddress(string $address, int $size, string $font, int $width): arr
     $line = '';
     foreach (preg_split('/\s+/u', $address) as $word) {
         $next = trim($line . ' ' . $word);
-        if ($line !== '' && stampWidth($next, $size, $font) > $width) {
-            $lines[] = $line;
-            $line = $word;
-        } else {
+        if (stampWidth($next, $size, $font) <= $width) {
             $line = $next;
+            continue;
+        }
+        if ($line !== '') {
+            $lines[] = $line;
+            $line = '';
+        }
+        if (stampWidth($word, $size, $font) <= $width) {
+            $line = $word;
+            continue;
+        }
+        foreach (preg_split('//u', $word, -1, PREG_SPLIT_NO_EMPTY) as $character) {
+            if (stampWidth($line . $character, $size, $font) > $width) {
+                $lines[] = $line;
+                $line = '';
+            }
+            $line .= $character;
         }
     }
     $lines[] = $line;
-    $printed = array_slice($lines, 0, 3);
-    foreach ($printed as $index => $text) {
-        $overflow = stampWidth($text, $size, $font) > $width;
-        if ($overflow || ($index === 2 && count($lines) > 3)) {
-            while (stampWidth($text . '…', $size, $font) > $width) {
-                $text = preg_replace('/.\z/us', '', $text);
-            }
-            $printed[$index] = rtrim($text) . '…';
-        }
-    }
-    return $printed;
+    return $lines;
 }
 
 function stampEvidence(GdImage $picture, DateTimeImmutable $now, string $location, int $source, string $event): void
@@ -74,18 +77,22 @@ function stampEvidence(GdImage $picture, DateTimeImmutable $now, string $locatio
     $shortSide = min(imagesx($picture), imagesy($picture));
     $padding = max(8, (int) round($shortSide * 0.019));
     $textSize = max(10, min(25, intdiv($shortSide, 41)));
-    $lineHeight = (int) ceil($textSize * 1.95);
-    $creditSize = max(8, (int) round($textSize * 0.72));
-    $creditHeight = (int) ceil($creditSize * 1.95);
     $badge = 'ABSENSI ' . strtoupper($event) . '  ' . $now->format('H:i') . ' ' . zoneLabel($now);
     $date = dateLabel($now);
-    $credit = $source === LOCATION_GEOAPIFY ? 'Geoapify · © OpenStreetMap' : 'geoBoundaries · BPS';
+    $credit = $source === LOCATION_PHOTON ? 'Photon · © OpenStreetMap' : 'Geoapify · © OpenStreetMap';
     $maxWidth = min(imagesx($picture) - $padding * 4, (int) round(imagesx($picture) * 0.85));
+    $address = stampAddress($location, $textSize, $font, $maxWidth);
+    while ($textSize > 7 && $textSize * 2 * (count($address) + 3) + $padding * 2 > imagesy($picture) * 0.58) {
+        --$textSize;
+        $address = stampAddress($location, $textSize, $font, $maxWidth);
+    }
+    $lineHeight = (int) ceil($textSize * 1.95);
+    $creditSize = max(7, (int) round($textSize * 0.72));
+    $creditHeight = (int) ceil($creditSize * 1.95);
     $badgeSize = $textSize;
     while (stampWidth($badge, $badgeSize, $font) > $maxWidth - $padding) {
         --$badgeSize;
     }
-    $address = stampAddress($location, $textSize, $font, $maxWidth);
     $widths = [stampWidth($badge, $badgeSize, $font) + $padding, stampWidth($date, $textSize, $font)];
     foreach ($address as $line) {
         $widths[] = stampWidth($line, $textSize, $font);
@@ -123,7 +130,7 @@ function recordPresence(DateTimeImmutable $now): void
     $lng = coordinate(field($_POST, 'longitude'), 180);
     $location = recentLocation($lat, $lng);
     if ($location === null) {
-        throw new InputError('Ambil ulang lokasi agar nama tempat tampil pada foto.');
+        throw new InputError('Ambil ulang GPS agar alamat jalan tampil pada foto.');
     }
     $source = $location['source'] ?? LOCATION_GEOAPIFY;
     $photo = photoWithStamp($_FILES['photo'] ?? [], $now, $location['name'], $source, $event);

@@ -4,7 +4,7 @@ Aplikasi presensi santri dengan PHP murni dan MySQL. Santri mengetik nama lengka
 
 ## Persiapan
 
-- PHP 8.2 atau lebih baru dengan ekstensi `pdo_mysql`, `zlib`, dan `gd` yang mendukung JPEG dan FreeType. Ekstensi `curl` diperlukan jika memakai Geoapify untuk alamat jalan.
+- PHP 8.2 atau lebih baru dengan ekstensi `pdo_mysql`, `curl`, `zlib`, dan `gd` yang mendukung JPEG dan FreeType.
 - MySQL 8 dan akses phpMyAdmin untuk mengimpor tabel.
 - Apache 2.4 dengan `mod_rewrite` atau Nginx dengan PHP-FPM. Gunakan HTTPS untuk memberi browser akses ke kamera dan GPS. Pengujian di `localhost` atau `127.0.0.1` dapat memakai HTTP.
 - Pastikan `upload_max_filesize` minimal `3M`, `post_max_size` minimal `4M`, dan batas unggahan server web juga minimal 4 MB.
@@ -84,8 +84,10 @@ Jika database sudah dibuat dari versi yang memakai akun santri, impor migrasi [0
 
 ## Nama lokasi otomatis
 
-Tombol **Ambil lokasi GPS** mencari nama kota atau kabupaten otomatis memakai [data wilayah Indonesia](app/data/README.md) yang disertakan di proyek. Pencarian ini berlangsung di server aplikasi tanpa API key.
+Tombol **Ambil lokasi GPS** mencari alamat jalan otomatis. Foto menampilkan nama jalan beserta nomor, kelurahan atau kecamatan, kota, provinsi, dan kode pos sesuai kelengkapan data peta. Jika penyedia belum memetakan nama jalan di titik GPS, tombol simpan menunggu hasil pencarian ulang. [Data wilayah Indonesia](app/data/README.md) digunakan untuk melengkapi kota atau kabupaten saat hasil alamat jalan belum menyertakannya.
 
-Jika diperlukan alamat jalan, isi `geoapify_key` di `config.local.php` dengan API key [Geoapify](https://www.geoapify.com/get-started-with-maps-api/). Saat fitur tersebut diaktifkan, server mengirim titik GPS ke Geoapify untuk mencari alamat jalan. Jika Geoapify tidak mengembalikan alamat, aplikasi mencari kota atau kabupaten dari data lokal.
+Di `config.local.php`, isi `geoapify_key` dengan API key [Geoapify](https://www.geoapify.com/get-started-with-maps-api/) atau isi `photon_url` dengan URL [server Photon](https://github.com/komoot/photon) yang Anda kelola. Jika keduanya diisi, aplikasi mencoba Geoapify lebih dulu. Server aplikasi mengirim titik GPS ke penyedia yang dikonfigurasi untuk mencari alamat jalan.
+
+Untuk pratinjau dengan pemakaian sesekali, `photon_url` bisa diisi dengan `https://photon.komoot.io`. Gunakan Geoapify atau server Photon sendiri untuk presensi rutin. [Ketentuan server demo Photon](https://github.com/komoot/photon#demo-server).
 
 Watermark memakai font Atkinson Hyperlegible dengan [SIL Open Font License](app/fonts/OFL.txt).
