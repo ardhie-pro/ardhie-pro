@@ -39,7 +39,7 @@
         <span class="muted"><?= count($records) ?> santri</span>
     </div>
     <?php if (!$records): ?>
-        <div class="empty"><p>Belum ada akun santri.</p><a href="/admin/santri">Tambah santri →</a></div>
+        <div class="empty"><p>Belum ada santri.</p><a href="/admin/santri">Tambah santri →</a></div>
     <?php else: ?>
         <div class="table-scroll" tabindex="0" role="region" aria-label="Tabel rekap kehadiran">
         <?php if ($mode === 'harian'): ?>

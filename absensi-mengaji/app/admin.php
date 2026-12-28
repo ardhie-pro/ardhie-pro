@@ -12,7 +12,7 @@ if ($method === 'GET' && $path === '/admin') {
         $records = query(
             "SELECT u.id AS santri_id, u.name, a.id, a.status, a.note, a.time_in, a.time_out,
                     a.lat_in, a.lng_in, a.lat_out, a.lng_out, a.location_in, a.location_out,
-                    a.geocoded_in, a.geocoded_out
+                    a.location_source_in, a.location_source_out
              FROM users u LEFT JOIN attendance a ON a.user_id = u.id AND a.day = ?
              WHERE u.role = 'santri'
              ORDER BY CASE WHEN a.status = 'Hadir' THEN 0 ELSE 1 END, u.name, u.id",
@@ -60,47 +60,45 @@ if ($path === '/admin/status' && $method === 'POST') {
         query("DELETE FROM attendance WHERE user_id = ? AND day = ? AND status <> 'Hadir'", [$id, $day]);
         flash('Keterangan dikembalikan menjadi belum tercatat.');
     } else {
-        setAbsence($id, $day, $status, $note, true);
+        setAbsence($id, $day, $status, $note);
     }
     redirect($back);
 }
 
 if ($path === '/admin/santri' && $method === 'GET') {
-    $santri = query("SELECT id, name, username FROM users WHERE role = 'santri' ORDER BY name, id")->fetchAll();
+    $santri = query("SELECT id, name FROM users WHERE role = 'santri' ORDER BY name, id")->fetchAll();
     screen('students', compact('user', 'santri') + ['title' => 'Kelola santri']);
 }
 
 if ($path === '/admin/santri' && $method === 'POST') {
     $back = '/admin/santri';
     $id = (int) field($_POST, 'santri');
-    $name = field($_POST, 'name');
-    $password = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
-    if (!preg_match('/\A[^\p{C}]{1,100}\z/u', $name)) {
-        throw new InputError('Isi nama santri dengan maksimal 100 karakter.');
+    $name = nameFrom(field($_POST, 'name'));
+    if (query("SELECT id FROM users WHERE role = 'santri' AND name = ? AND id <> ? LIMIT 1", [$name, $id])->fetchColumn()) {
+        throw new InputError('Nama santri sudah ada. Gunakan nama lengkap yang berbeda.');
     }
     if ($id > 0) {
         if (!query("SELECT id FROM users WHERE id = ? AND role = 'santri'", [$id])->fetchColumn()) {
             throw new InputError('Santri tidak ditemukan.');
         }
-        if ($password === '') {
+        try {
             query("UPDATE users SET name = ? WHERE id = ? AND role = 'santri'", [$name, $id]);
-        } else {
-            query(
-                "UPDATE users SET name = ?, password_hash = ? WHERE id = ? AND role = 'santri'",
-                [$name, passwordHash($password), $id]
-            );
+        } catch (PDOException $error) {
+            if (($error->errorInfo[1] ?? null) !== 1062) {
+                throw $error;
+            }
+            throw new InputError('Nama santri sudah ada. Gunakan nama lengkap yang berbeda.');
         }
-        flash('Akun santri diperbarui.');
+        flash('Nama santri diperbarui.');
     } else {
         $created = query(
-            "INSERT INTO users (name, username, password_hash, role) VALUES (?, ?, ?, 'santri')
-             ON DUPLICATE KEY UPDATE id = id",
-            [$name, usernameFrom(field($_POST, 'username')), passwordHash($password)]
+            "INSERT INTO users (name, role) VALUES (?, 'santri') ON DUPLICATE KEY UPDATE id = id",
+            [$name]
         );
         if ($created->rowCount() !== 1) {
-            throw new InputError('Username sudah digunakan.');
+            throw new InputError('Nama santri sudah ada. Gunakan nama lengkap yang berbeda.');
         }
-        flash('Akun santri dibuat.');
+        flash('Nama santri ditambahkan.');
     }
     redirect($back);
 }

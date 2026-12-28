@@ -32,19 +32,16 @@ try {
     if ($path === '/masuk') {
         $back = '/masuk';
         if ($user) {
-            redirect($user['role'] === 'admin' ? '/admin' : '/');
+            redirect('/admin');
         }
         if ($method === 'POST') {
             $password = is_string($_POST['password'] ?? null) ? $_POST['password'] : '';
             if (!signIn(field($_POST, 'username'), $password)) {
                 throw new InputError('Username atau kata sandi salah.');
             }
-            redirect('/');
+            redirect('/admin');
         }
-        screen('login', ['title' => 'Masuk']);
-    }
-    if (!$user) {
-        redirect('/masuk');
+        screen('login', ['title' => 'Masuk admin']);
     }
     if ($path === '/keluar' && $method === 'POST') {
         $_SESSION = [];
@@ -55,50 +52,65 @@ try {
         showPhoto($user, (int) $photo[1], $photo[2]);
     }
     if ($path === '/admin' || str_starts_with((string) $path, '/admin/')) {
-        if ($user['role'] !== 'admin') {
-            http_response_code(403);
-            screen('error', ['user' => $user, 'title' => 'Akses terbatas']);
+        if (!$user) {
+            redirect('/masuk');
         }
         $back = '/admin';
         require dirname(__DIR__) . '/app/admin.php';
     }
     if ($path === '/' && $method === 'GET') {
-        if ($user['role'] === 'admin') {
-            redirect('/admin');
+        $record = false;
+        $name = '';
+        $browser = browserToken();
+        if ($browser !== null && isset($_SESSION['presence_user_id']) && field($_GET, 'peserta') !== 'baru') {
+            $selected = $_SESSION['presence_user_id'];
+            $name = (string) query("SELECT name FROM users WHERE id = ? AND role = 'santri'", [$selected])->fetchColumn();
+            $record = query(
+                'SELECT status, note, time_in, time_out FROM attendance WHERE user_id = ? AND day = ? AND browser_token = ?',
+                [$selected, $today, $browser]
+            )->fetch();
         }
-        $record = query(
-            'SELECT id, status, note, time_in, time_out FROM attendance WHERE user_id = ? AND day = ?',
-            [$user['id'], $today]
-        )->fetch();
-        screen('presence', ['user' => $user, 'title' => 'Presensi', 'now' => $now, 'record' => $record]);
+        screen('presence', ['title' => 'Presensi', 'now' => $now, 'record' => $record, 'name' => $name]);
     }
-    if ($user['role'] === 'santri') {
-        if ($method === 'POST' && $path === '/lokasi') {
-            reverseLocation();
+    if ($method === 'POST' && $path === '/lokasi') {
+        reverseLocation();
+    }
+    if ($method === 'POST' && in_array($path, ['/presensi', '/keterangan'], true) && field($_POST, 'day') !== $today) {
+        throw new InputError('Tanggal sudah berganti. Isi kembali presensi hari ini.');
+    }
+    if ($method === 'POST' && $path === '/presensi') {
+        recordPresence($now);
+        redirect('/');
+    }
+    if ($method === 'POST' && $path === '/keterangan') {
+        $status = field($_POST, 'status');
+        if (!in_array($status, ['Izin', 'Sakit'], true)) {
+            throw new InputError('Pilih status Izin atau Sakit.');
         }
-        if ($method === 'POST' && in_array($path, ['/presensi', '/keterangan'], true) && field($_POST, 'day') !== $today) {
-            throw new InputError('Tanggal sudah berganti. Isi kembali presensi hari ini.');
-        }
-        if ($method === 'POST' && $path === '/presensi') {
-            recordPresence($user['id'], $now);
-            redirect('/');
-        }
-        if ($method === 'POST' && $path === '/keterangan') {
-            setAbsence($user['id'], $today, field($_POST, 'status'), noteFrom(field($_POST, 'note')), false);
-            redirect('/');
-        }
-        if ($method === 'GET' && $path === '/riwayat') {
-            $count = (int) query('SELECT COUNT(*) FROM attendance WHERE user_id = ?', [$user['id']])->fetchColumn();
+        $name = nameFrom(field($_POST, 'name'));
+        $note = noteFrom(field($_POST, 'note'));
+        $id = participantId($name);
+        setAbsence($id, $today, $status, $note, browserToken(true));
+        $_SESSION['presence_user_id'] = $id;
+        redirect('/');
+    }
+    if ($method === 'GET' && $path === '/riwayat') {
+        $records = [];
+        $page = $lastPage = 1;
+        $browser = browserToken();
+        if ($browser !== null) {
+            $count = (int) query('SELECT COUNT(*) FROM attendance WHERE browser_token = ?', [$browser])->fetchColumn();
             $lastPage = max(1, (int) ceil($count / 20));
             $page = min($lastPage, max(1, (int) field($_GET, 'halaman')));
             $records = query(
-                'SELECT id, day, status, note, time_in, time_out, lat_in, lng_in, lat_out, lng_out,
-                        location_in, location_out, geocoded_in, geocoded_out
-                 FROM attendance WHERE user_id = ? ORDER BY day DESC LIMIT 20 OFFSET ?',
-                [$user['id'], ($page - 1) * 20]
+                'SELECT a.id, u.name, a.day, a.status, a.note, a.time_in, a.time_out, a.lat_in, a.lng_in, a.lat_out, a.lng_out,
+                        a.location_in, a.location_out, a.location_source_in, a.location_source_out
+                 FROM attendance a JOIN users u ON u.id = a.user_id
+                 WHERE a.browser_token = ? ORDER BY a.day DESC, a.id DESC LIMIT 20 OFFSET ?',
+                [$browser, ($page - 1) * 20]
             )->fetchAll();
-            screen('history', compact('user', 'records', 'page', 'lastPage') + ['title' => 'Riwayat']);
         }
+        screen('history', compact('records', 'page', 'lastPage') + ['title' => 'Riwayat']);
     }
     http_response_code(404);
     screen('error', ['user' => $user, 'title' => 'Halaman tidak ditemukan']);

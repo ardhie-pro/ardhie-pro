@@ -129,6 +129,67 @@ function noteFrom(string $note): string
     return $note;
 }
 
+function nameFrom(string $name): string
+{
+    $name = preg_replace('/\h+/u', ' ', $name) ?? '';
+    $name = trim($name);
+    if (!preg_match('/\A[^\p{C}]{2,100}\z/u', $name) || !preg_match('/\p{L}/u', $name)) {
+        throw new InputError('Isi nama lengkap santri dengan 2–100 karakter.');
+    }
+    return $name;
+}
+
+function matchingParticipant(string $name): ?int
+{
+    $matches = query(
+        "SELECT id FROM users WHERE role = 'santri' AND name = ? ORDER BY id LIMIT 2",
+        [$name]
+    )->fetchAll(PDO::FETCH_COLUMN);
+    if (count($matches) > 1) {
+        throw new InputError('Nama ini dipakai lebih dari satu santri. Minta admin membedakan nama di daftar santri.');
+    }
+    return isset($matches[0]) ? (int) $matches[0] : null;
+}
+
+function participantId(string $name): int
+{
+    $existing = matchingParticipant($name);
+    if ($existing !== null) {
+        return $existing;
+    }
+    query(
+        "INSERT INTO users (name, role) VALUES (?, 'santri') ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)",
+        [$name]
+    );
+    return (int) db()->lastInsertId();
+}
+
+function secureCookie(): bool
+{
+    return filter_var(setting('secure_cookie', false), FILTER_VALIDATE_BOOL)
+        || (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+}
+
+function browserToken(bool $create = false): ?string
+{
+    $token = field($_COOKIE, 'absensi_browser');
+    if (!preg_match('/\A[a-f0-9]{64}\z/', $token)) {
+        if (!$create) {
+            return null;
+        }
+        $token = $_SESSION['presence_browser'] ??= bin2hex(random_bytes(32));
+        setcookie('absensi_browser', $token, [
+            'expires' => time() + 90 * 86400,
+            'path' => '/',
+            'secure' => secureCookie(),
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+        $_COOKIE['absensi_browser'] = $token;
+    }
+    return hash('sha256', $token);
+}
+
 function startWebSession(): void
 {
     header('Content-Security-Policy: default-src \'none\'; script-src \'self\'; style-src \'self\'; img-src \'self\' blob:; media-src \'self\' blob:; connect-src \'self\'; form-action \'self\'; frame-ancestors \'none\'; base-uri \'none\'');
@@ -141,8 +202,7 @@ function startWebSession(): void
     session_name('absensi_mengaji');
     session_set_cookie_params([
         'path' => '/',
-        'secure' => filter_var(setting('secure_cookie', false), FILTER_VALIDATE_BOOL)
-            || (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
+        'secure' => secureCookie(),
         'httponly' => true,
         'samesite' => 'Lax',
     ]);
@@ -175,7 +235,7 @@ function currentUser(): ?array
     if (!isset($_SESSION['user_id'])) {
         return null;
     }
-    $user = query('SELECT * FROM users WHERE id = ?', [$_SESSION['user_id']])->fetch();
+    $user = query("SELECT * FROM users WHERE id = ? AND role = 'admin'", [$_SESSION['user_id']])->fetch();
     if (!$user || !hash_equals($user['password_hash'], (string) ($_SESSION['password_hash'] ?? ''))) {
         unset($_SESSION['user_id'], $_SESSION['password_hash']);
         return null;
@@ -191,7 +251,7 @@ function signIn(string $username, string $password): bool
     if ($limit && $limit['expires'] > $now && $limit['attempts'] >= 10) {
         throw new InputError('Terlalu banyak percobaan masuk. Coba lagi dalam beberapa menit.');
     }
-    $user = query('SELECT id, password_hash FROM users WHERE username = ?', [strtolower($username)])->fetch();
+    $user = query("SELECT id, password_hash FROM users WHERE username = ? AND role = 'admin'", [strtolower($username)])->fetch();
     $hash = $user['password_hash'] ?? '$2y$10$H9L0I8qHj6KhTpfR8pkG1OMu/wiKYoZQ/eJhz1.f.4v2OV1Xuo2fK';
     if (strlen($password) <= 72 && password_verify($password, $hash) && $user) {
         query('DELETE FROM login_limits WHERE origin = ?', [$origin]);

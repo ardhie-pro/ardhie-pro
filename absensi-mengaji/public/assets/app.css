@@ -68,6 +68,7 @@ h2 { font-size: 1.32rem; }
 .button--small { min-height: 38px; padding-block: 6px; font-size: .9rem; }
 
 .fields { display: grid; gap: 14px; margin-top: 18px; }
+.form-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(145px, .55fr); gap: 10px; }
 .fields label:not(.button) { display: block; font-weight: 650; font-size: .9rem; }
 .fields label .muted { font-weight: 400; }
 input:not([type="file"], [type="hidden"]), textarea, select { width: 100%; min-width: 0; padding: 10px 11px; border: 1px solid #becbc0; border-radius: 8px; background: #fff; color: var(--ink); }
@@ -173,4 +174,5 @@ tbody th { font-weight: 700; min-width: 135px; }
     .nav { gap: 2px; }
     .nav a, .logout { padding: 6px 9px; }
     .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .form-row { grid-template-columns: 1fr; }
 }

@@ -16,16 +16,15 @@ if (form) {
     const send = document.querySelector('#send-presence');
     const latitude = form.elements.latitude;
     const longitude = form.elements.longitude;
-    const locationName = form.elements.location;
     let stream = null;
     let photo = null;
     let photoUrl = null;
     let locationTaken = 0;
-    let suggestedLocation = '';
+    let locationName = '';
     const locationLifetime = 5 * 60 * 1000;
 
     function updateSend() {
-        send.disabled = !photo || !latitude.value || !longitude.value || locationName.value.trim().length < 2;
+        send.disabled = !photo || !locationName;
     }
 
     function stopCamera() {
@@ -135,42 +134,40 @@ if (form) {
     });
 
     async function usePosition(position) {
-        latitude.value = position.coords.latitude.toFixed(6);
-        longitude.value = position.coords.longitude.toFixed(6);
-        locationTaken = Date.now();
-        const accuracy = `GPS siap · akurasi sekitar ${Math.round(position.coords.accuracy)} m.`;
-        let address = null;
-        if (form.dataset.reverseGeocoding === '1') {
-            locationStatus.textContent = 'GPS siap. Mencari nama lokasi…';
-            try {
-                const response = await fetch('/lokasi', {
-                    method: 'POST',
-                    body: new URLSearchParams({
-                        csrf: form.elements.csrf.value,
-                        latitude: latitude.value,
-                        longitude: longitude.value,
-                    }),
-                });
-                if (response.ok && !response.redirected) {
-                    address = (await response.json()).name;
-                }
-            } catch {
-                // The GPS fix is still usable with a manually entered address.
+        const lat = position.coords.latitude.toFixed(6);
+        const lng = position.coords.longitude.toFixed(6);
+        const acquiredAt = Date.now();
+        locationStatus.textContent = 'GPS siap. Mencari nama lokasi…';
+        try {
+            const response = await fetch('/lokasi', {
+                method: 'POST',
+                body: new URLSearchParams({
+                    csrf: form.elements.csrf.value,
+                    latitude: lat,
+                    longitude: lng,
+                }),
+                signal: AbortSignal.timeout(10000),
+            });
+            if (!response.ok || response.redirected) throw new Error('Lokasi');
+            const { name } = await response.json();
+            if (!name) {
+                locationStatus.textContent = 'Nama wilayah belum ditemukan. Perbarui lokasi GPS dan coba lagi.';
+                return;
             }
+            latitude.value = lat;
+            longitude.value = lng;
+            locationName = name;
+            locationTaken = acquiredAt;
+            locationStatus.textContent = `Lokasi: ${name}`;
+        } catch {
+            locationStatus.textContent = 'Pencarian lokasi gagal. Periksa koneksi, lalu ambil lokasi lagi.';
+        } finally {
+            getLocation.textContent = 'Perbarui lokasi GPS';
+            getLocation.disabled = false;
+            updateSend();
         }
-        if (!locationName.value.trim() || locationName.value === suggestedLocation) {
-            locationName.value = address ?? '';
-        }
-        suggestedLocation = address ?? '';
-        locationStatus.textContent = locationName.value.trim()
-            ? accuracy
-            : accuracy + ' Isi nama tempat atau alamat.';
-        getLocation.textContent = 'Perbarui lokasi GPS';
-        getLocation.disabled = false;
-        updateSend();
     }
 
-    locationName.addEventListener('input', updateSend);
     getLocation.addEventListener('click', () => {
         if (!window.isSecureContext || !navigator.geolocation) {
             locationStatus.textContent = 'GPS memerlukan HTTPS atau localhost dan browser yang mendukung lokasi.';
@@ -178,6 +175,7 @@ if (form) {
         }
         latitude.value = '';
         longitude.value = '';
+        locationName = '';
         updateSend();
         getLocation.disabled = true;
         locationStatus.textContent = 'Mencari lokasi…';
@@ -190,10 +188,11 @@ if (form) {
     });
 
     form.addEventListener('submit', event => {
-        if (!photo || Date.now() - locationTaken > locationLifetime) {
+        if (!photo || !locationName || Date.now() - locationTaken > locationLifetime) {
             event.preventDefault();
             latitude.value = '';
             longitude.value = '';
+            locationName = '';
             locationStatus.textContent = 'Ambil ulang lokasi GPS untuk mengirim presensi.';
             updateSend();
             return;

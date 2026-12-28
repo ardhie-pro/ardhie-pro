@@ -8,8 +8,8 @@
         </div>
     </section>
     <section class="card login-card" aria-labelledby="login-title">
-        <h2 id="login-title">Masuk ke akun</h2>
-        <p class="muted">Gunakan akun dari pengelola kegiatan mengaji.</p>
+        <h2 id="login-title">Masuk admin</h2>
+        <p class="muted">Gunakan akun pengelola kegiatan mengaji.</p>
         <form method="post" action="/masuk" class="fields">
             <?php csrfField() ?>
             <label>Username

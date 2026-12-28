@@ -1,6 +1,6 @@
 <header class="page-heading">
     <h1>Riwayat presensi</h1>
-    <p class="muted">Waktu, lokasi, dan bukti kehadiran <?= h($user['name']) ?>.</p>
+    <p class="muted">Presensi yang dicatat lewat browser ini.</p>
 </header>
 <section class="card table-card" aria-label="Riwayat absensi">
     <?php if (!$records): ?>
@@ -8,11 +8,12 @@
     <?php else: ?>
         <div class="table-scroll" tabindex="0" role="region" aria-label="Tabel riwayat presensi">
             <table>
-                <thead><tr><th scope="col">Tanggal</th><th scope="col">Status</th><th scope="col">Masuk</th><th scope="col">Pulang</th><th scope="col">Catatan</th></tr></thead>
+                <thead><tr><th scope="col">Nama santri</th><th scope="col">Tanggal</th><th scope="col">Status</th><th scope="col">Masuk</th><th scope="col">Pulang</th><th scope="col">Catatan</th></tr></thead>
                 <tbody>
                     <?php foreach ($records as $record): ?>
                         <tr>
-                            <th scope="row"><?= h(dateLabel($record['day'])) ?></th>
+                            <th scope="row"><?= h($record['name']) ?></th>
+                            <td><?= h(dateLabel($record['day'])) ?></td>
                             <td><?php statusBadge($record['status']) ?></td>
                             <td><?php $suffix = 'in'; $event = 'masuk'; require __DIR__ . '/evidence.php' ?></td>
                             <td><?php $suffix = 'out'; $event = 'pulang'; require __DIR__ . '/evidence.php' ?></td>

@@ -30,25 +30,25 @@ function statusBadge(?string $status): void
 <body>
     <header class="topbar">
         <div class="shell topbar-inner">
-            <a class="brand" href="/" aria-label="Beranda Absensi Mengaji">
+            <a class="brand" href="<?= isset($user) ? '/admin' : '/' ?>" aria-label="Beranda Absensi Mengaji">
                 <span class="brand-mark" aria-hidden="true"></span>
                 <span>Absensi Mengaji</span>
             </a>
-            <?php if (isset($user)): ?>
-                <nav class="nav" aria-label="Navigasi utama">
-                    <?php if ($user['role'] === 'admin'): ?>
-                        <a href="/admin" <?= $view === 'dashboard' ? 'aria-current="page"' : '' ?>>Rekap</a>
-                        <a href="/admin/santri" <?= $view === 'students' ? 'aria-current="page"' : '' ?>>Santri</a>
-                    <?php else: ?>
-                        <a href="/" <?= $view === 'presence' ? 'aria-current="page"' : '' ?>>Presensi</a>
-                        <a href="/riwayat" <?= $view === 'history' ? 'aria-current="page"' : '' ?>>Riwayat</a>
-                    <?php endif ?>
+            <nav class="nav" aria-label="Navigasi utama">
+                <?php if (isset($user)): ?>
+                    <a href="/admin" <?= $view === 'dashboard' ? 'aria-current="page"' : '' ?>>Rekap</a>
+                    <a href="/admin/santri" <?= $view === 'students' ? 'aria-current="page"' : '' ?>>Santri</a>
+                    <a href="/">Form santri</a>
                     <form method="post" action="/keluar">
                         <?php csrfField() ?>
                         <button class="logout" type="submit">Keluar</button>
                     </form>
-                </nav>
-            <?php endif ?>
+                <?php else: ?>
+                    <a href="/" <?= $view === 'presence' ? 'aria-current="page"' : '' ?>>Presensi</a>
+                    <a href="/riwayat" <?= $view === 'history' ? 'aria-current="page"' : '' ?>>Riwayat</a>
+                    <a href="/admin" <?= $view === 'login' ? 'aria-current="page"' : '' ?>>Admin</a>
+                <?php endif ?>
+            </nav>
         </div>
     </header>
     <main class="shell main <?= $view === 'login' ? 'main--login' : '' ?>">

@@ -1,11 +1,11 @@
 <?php
-$event = !$record ? 'masuk' : 'pulang';
+$event = $record ? 'pulang' : 'masuk';
 $canRecord = !$record || ($record['status'] === 'Hadir' && $record['time_out'] === null);
 ?>
 <section class="hero">
     <div class="hero-content">
         <p class="eyebrow">Presensi hari ini</p>
-        <h1>Assalamu’alaikum, <?= h($user['name']) ?></h1>
+        <h1><?= $name !== '' ? 'Assalamu’alaikum, ' . h($name) : 'Presensi mengaji' ?></h1>
         <p><?= h(dateLabel($now)) ?> <span class="dot-divider" aria-hidden="true">·</span> <?= h(zoneLabel($now)) ?></p>
     </div>
     <div class="hero-side">
@@ -17,15 +17,24 @@ $canRecord = !$record || ($record['status'] === 'Hadir' && $record['time_out'] =
 <div class="presence-grid">
     <?php if ($canRecord): ?>
         <section class="card capture-card">
-            <h2>Absen <?= h($event) ?></h2>
-            <p class="muted">Ambil foto dan lokasi saat berada di tempat mengaji.</p>
-            <form id="presence-form" method="post" action="/presensi" enctype="multipart/form-data" class="fields"
-                  data-reverse-geocoding="<?= reverseGeocodingEnabled() ? '1' : '0' ?>">
+            <h2>Isi presensi</h2>
+            <p class="muted">Tulis nama lengkap, lalu ambil foto dan lokasi saat mengaji.</p>
+            <form id="presence-form" method="post" action="/presensi" enctype="multipart/form-data" class="fields">
                 <?php csrfField() ?>
                 <input type="hidden" name="day" value="<?= h($now->format('Y-m-d')) ?>">
-                <input type="hidden" name="event" value="<?= h($event) ?>">
                 <input type="hidden" name="latitude">
                 <input type="hidden" name="longitude">
+                <div class="form-row">
+                    <label>Nama lengkap santri
+                        <input name="name" required minlength="2" maxlength="100" value="<?= h($name) ?>" autocomplete="off">
+                    </label>
+                    <label>Jenis presensi
+                        <select name="event">
+                            <option value="masuk" <?= $event === 'masuk' ? 'selected' : '' ?>>Absen masuk</option>
+                            <option value="pulang" <?= $event === 'pulang' ? 'selected' : '' ?>>Absen pulang</option>
+                        </select>
+                    </label>
+                </div>
                 <div class="media-panel">
                     <video id="camera-preview" autoplay playsinline muted hidden aria-label="Pratinjau kamera"></video>
                     <img id="photo-preview" hidden alt="Foto bukti sebelum dikirim">
@@ -47,16 +56,16 @@ $canRecord = !$record || ($record['status'] === 'Hadir' && $record['time_out'] =
                     <span id="photo-status" role="status"></span>
                     <span id="location-status" role="status">Lokasi belum diambil.</span>
                 </div>
-                <label>Nama tempat atau alamat
-                    <input name="location" required minlength="2" maxlength="240" placeholder="Contoh: TPQ Al-Ikhlas, Jalan Melati" autocomplete="off">
-                </label>
-                <?php if (reverseGeocodingEnabled()): ?>
-                    <small class="geo-credit">Alamat otomatis dari <a href="https://www.geoapify.com/" target="_blank" rel="noopener">Geoapify</a> dan <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>.</small>
-                <?php endif ?>
+                <small class="geo-credit">
+                    Data wilayah dari <a href="https://www.geoboundaries.org/" target="_blank" rel="noopener">geoBoundaries</a> dan BPS.
+                    <?php if (reverseGeocodingEnabled()): ?>
+                        Alamat dari <a href="https://www.geoapify.com/" target="_blank" rel="noopener">Geoapify</a> dan <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>.
+                    <?php endif ?>
+                </small>
                 <label>Catatan <span class="muted">(opsional)</span>
-                    <textarea name="note" rows="2" maxlength="1000" <?= $event === 'pulang' ? 'placeholder="Kosongkan untuk mempertahankan catatan sebelumnya"' : '' ?>></textarea>
+                    <textarea name="note" rows="2" maxlength="1000"></textarea>
                 </label>
-                <button type="submit" id="send-presence" class="button button--primary" disabled>Kirim absen <?= h($event) ?> <span aria-hidden="true">→</span></button>
+                <button type="submit" id="send-presence" class="button button--primary" disabled>Simpan presensi <span aria-hidden="true">→</span></button>
                 <noscript><p class="muted">Aktifkan JavaScript untuk memakai kamera dan lokasi GPS.</p></noscript>
             </form>
         </section>
@@ -64,7 +73,10 @@ $canRecord = !$record || ($record['status'] === 'Hadir' && $record['time_out'] =
         <section class="card attendance-result">
             <h2><?= $record['status'] === 'Hadir' ? 'Presensi selesai' : 'Keterangan tercatat' ?></h2>
             <p class="muted">Lihat detail presensi ini di riwayat.</p>
-            <a href="/riwayat" class="button button--secondary">Buka riwayat <span aria-hidden="true">→</span></a>
+            <div class="capture-actions">
+                <a href="/riwayat" class="button button--secondary">Buka riwayat <span aria-hidden="true">→</span></a>
+                <a href="/?peserta=baru" class="button button--secondary">Isi untuk nama lain</a>
+            </div>
         </section>
     <?php endif ?>
 
@@ -86,6 +98,9 @@ $canRecord = !$record || ($record['status'] === 'Hadir' && $record['time_out'] =
                 <form method="post" action="/keterangan" class="fields">
                     <?php csrfField() ?>
                     <input type="hidden" name="day" value="<?= h($now->format('Y-m-d')) ?>">
+                    <label>Nama lengkap santri
+                        <input name="name" required minlength="2" maxlength="100" value="<?= h($name) ?>" autocomplete="off">
+                    </label>
                     <label>Status
                         <select name="status" required>
                             <option value="">Pilih status</option>
