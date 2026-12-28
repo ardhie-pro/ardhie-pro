@@ -56,6 +56,9 @@
                             <?php if ($record['note'] !== null && $record['note'] !== ''): ?>
                                 <p class="note-text"><?= h($record['note']) ?></p>
                             <?php endif ?>
+                            <?php if ($record['doctor_letter_id'] !== null): ?>
+                                <a class="doctor-letter-link" href="/surat-dokter/<?= h($record['doctor_letter_id']) ?>">Unduh surat dokter</a>
+                            <?php endif ?>
                             <?php if ($record['status'] !== 'Hadir' && $day <= $today): ?>
                                 <details class="row-editor">
                                     <summary>Atur status <span class="visually-hidden"><?= h($record['name']) ?></span></summary>

@@ -4,10 +4,10 @@ Aplikasi presensi santri dengan PHP murni dan MySQL. Santri mengetik nama lengka
 
 ## Persiapan
 
-- PHP 8.2 atau lebih baru dengan ekstensi `pdo_mysql`, `curl`, `zlib`, dan `gd` yang mendukung JPEG dan FreeType.
+- PHP 8.2 atau lebih baru dengan ekstensi `pdo_mysql`, `curl`, `zlib`, `fileinfo`, dan `gd` yang mendukung JPEG dan FreeType.
 - MySQL 8 dan akses phpMyAdmin untuk mengimpor tabel.
 - Apache 2.4 dengan `mod_rewrite` atau Nginx dengan PHP-FPM. Gunakan HTTPS untuk memberi browser akses ke kamera dan GPS. Pengujian di `localhost` atau `127.0.0.1` dapat memakai HTTP.
-- Pastikan `upload_max_filesize` minimal `3M`, `post_max_size` minimal `4M`, dan batas unggahan server web juga minimal 4 MB.
+- Pastikan `upload_max_filesize` minimal `5M`, `post_max_size` minimal `6M`, dan batas unggahan server web juga minimal 6 MB.
 
 ## Pasang database dan akun admin
 
@@ -31,7 +31,7 @@ php bin/admin.php buat admin
 Untuk uji lokal dari folder aplikasi, jalankan perintah berikut dan buka [127.0.0.1:8080](http://127.0.0.1:8080).
 
 ```sh
-php -S 127.0.0.1:8080 -t public router.php
+php -d upload_max_filesize=5M -d post_max_size=6M -S 127.0.0.1:8080 -t public router.php
 ```
 
 Untuk server produksi, arahkan document root domain atau subdomain ke **`ardhie-pro/absensi-mengaji/public`**. URL aplikasi menjadi `/masuk`, `/riwayat`, atau `/admin`. Simpan konfigurasi MySQL dan skrip CLI di folder aplikasi di luar document root.
@@ -52,7 +52,7 @@ DocumentRoot "/var/www/ardhie-pro/absensi-mengaji/public"
 ```nginx
 root /var/www/ardhie-pro/absensi-mengaji/public;
 index index.php;
-client_max_body_size 4m;
+client_max_body_size 6m;
 
 location ~ /\. {
     deny all;
@@ -77,11 +77,12 @@ Jika HTTPS diterminasi di reverse proxy, set `secure_cookie` ke `true` pada `con
 - Setelah presensi tersimpan, nama diingat di browser yang sama dan muncul saat presensi berikutnya. Ketuk **Ganti** jika HP dipakai santri lain. Gunakan nama lengkap yang berbeda untuk masing-masing santri.
 - Setiap santri punya satu catatan per tanggal. Gunakan browser yang sama untuk absen masuk, pulang, dan melihat **Riwayat** dari menu atas. Ingatan nama dan akses riwayat berlaku selama cookie perangkat aktif, hingga 90 hari sejak aktivitas presensi terakhir. Admin membuka rekap lengkap lewat `/admin`.
 - Foto masuk dan pulang diberi cap jam, hari, tanggal, serta nama tempat atau alamat. Foto disimpan di MySQL dan dapat dibuka oleh admin atau browser yang mencatatnya. Nama lokasi di riwayat dan rekap harian bisa diklik untuk melihat titik GPS di peta.
+- Saat mengirim keterangan **Sakit**, santri bisa melampirkan surat dokter PDF, JPG, atau PNG hingga 5 MB. Surat dapat diunduh dari riwayat di browser yang mencatatnya atau dari rekap harian admin.
 - Rekap harian menampilkan seluruh nama santri. Admin mengatur **Tidak Hadir** di kolom catatan. Entri **Belum tercatat** tidak dihitung sebagai **Tidak Hadir** dalam rekap bulanan.
 
 ## Perbarui versi sebelumnya
 
-Jika database sudah dibuat dari versi yang memakai akun santri, impor migrasi [001 presensi tanpa login](migrations/001-presensi-tanpa-login.sql) lalu [002 lokasi otomatis](migrations/002-lokasi-otomatis.sql) lewat phpMyAdmin pada database yang sama. Jalankan setiap migrasi satu kali. Untuk instalasi baru, impor `schema.sql` saja. Nama, akun admin, dan catatan sebelumnya tetap tersedia di dashboard admin.
+Untuk database yang sudah terpasang, impor migrasi yang belum dijalankan lewat phpMyAdmin pada database yang sama. Urutannya [001 presensi tanpa login](migrations/001-presensi-tanpa-login.sql), [002 lokasi otomatis](migrations/002-lokasi-otomatis.sql), lalu [003 surat dokter](migrations/003-surat-dokter.sql). Untuk instalasi baru, impor `schema.sql` saja.
 
 ## Nama lokasi otomatis
 

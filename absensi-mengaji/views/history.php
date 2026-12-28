@@ -25,6 +25,9 @@
                     <?php if ($record['note'] !== ''): ?>
                         <p class="note-text"><?= h($record['note']) ?></p>
                     <?php endif ?>
+                    <?php if ($record['doctor_letter_id'] !== null): ?>
+                        <a class="doctor-letter-link" href="/surat-dokter/<?= h($record['doctor_letter_id']) ?>">Unduh surat dokter</a>
+                    <?php endif ?>
                 </li>
             <?php endforeach ?>
         </ol>

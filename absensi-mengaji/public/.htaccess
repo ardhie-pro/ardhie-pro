@@ -2,5 +2,5 @@ DirectoryIndex index.php
 RewriteEngine On
 
 RewriteRule ^\. - [R=404,L]
-RewriteRule ^assets/(app\.css|presensi\.js)$ - [L]
+RewriteRule ^assets/(app\.css|presensi\.js|keterangan\.js)$ - [L]
 RewriteRule ^ index.php [END]

@@ -119,6 +119,9 @@ summary { color: var(--green); cursor: pointer; font-weight: 650; }
 .camera-links { margin-top: 10px; font-size: .9rem; }
 .camera-links a, .participant-page .nav a { display: inline-flex; align-items: center; min-height: 44px; }
 .absence-card { max-width: 510px; margin-inline: auto; }
+.doctor-letter-field input { display: block; width: 100%; margin-block: 6px; }
+.doctor-letter-field small { display: block; font-weight: 400; }
+.doctor-letter-link { display: inline-block; margin-top: 8px; overflow-wrap: anywhere; }
 #native-camera:focus-within { outline: 3px solid #b06a14; outline-offset: 3px; }
 
 .report-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 11px; margin-block: 20px 15px; }

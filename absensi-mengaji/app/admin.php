@@ -12,8 +12,9 @@ if ($method === 'GET' && $path === '/admin') {
         $records = query(
             "SELECT u.id AS santri_id, u.name, a.id, a.status, a.note, a.time_in, a.time_out,
                     a.lat_in, a.lng_in, a.lat_out, a.lng_out, a.location_in, a.location_out,
-                    a.location_source_in, a.location_source_out
+                    a.location_source_in, a.location_source_out, d.attendance_id AS doctor_letter_id
              FROM users u LEFT JOIN attendance a ON a.user_id = u.id AND a.day = ?
+             LEFT JOIN doctor_letters d ON a.status = 'Sakit' AND d.attendance_id = a.id
              WHERE u.role = 'santri'
              ORDER BY CASE WHEN a.status = 'Hadir' THEN 0 ELSE 1 END, u.name, u.id",
             [$day]
@@ -61,6 +62,7 @@ if ($path === '/admin/status' && $method === 'POST') {
         flash('Keterangan dikembalikan menjadi belum tercatat.');
     } else {
         setAbsence($id, $day, $status, $note);
+        flash('Status kehadiran tersimpan.');
     }
     redirect($back);
 }

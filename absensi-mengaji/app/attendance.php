@@ -218,7 +218,6 @@ function setAbsence(int $userId, string $day, string $status, string $note, ?str
             throw new InputError('Status kehadiran ini sudah tercatat dan tidak dapat diubah lewat formulir ini.');
         }
     }
-    flash('Status kehadiran tersimpan.');
 }
 
 function showPhoto(?array $user, int $id, string $event): never

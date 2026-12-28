@@ -5,6 +5,7 @@ declare(strict_types=1);
 require dirname(__DIR__) . '/app/bootstrap.php';
 require dirname(__DIR__) . '/app/location.php';
 require dirname(__DIR__) . '/app/attendance.php';
+require dirname(__DIR__) . '/app/doctor-letter.php';
 
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $method = $_SERVER['REQUEST_METHOD'];
@@ -51,6 +52,9 @@ try {
     if ($method === 'GET' && preg_match('~\A/foto/([1-9][0-9]*)/(masuk|pulang)\z~', (string) $path, $photo)) {
         showPhoto($user, (int) $photo[1], $photo[2]);
     }
+    if ($method === 'GET' && preg_match('~\A/surat-dokter/([1-9][0-9]*)\z~', (string) $path, $document)) {
+        downloadDoctorLetter($user, (int) $document[1]);
+    }
     if ($path === '/admin' || str_starts_with((string) $path, '/admin/')) {
         if (!$user) {
             redirect('/masuk');
@@ -92,8 +96,23 @@ try {
         }
         $name = nameFrom(field($_POST, 'name'));
         $note = noteFrom(field($_POST, 'note'));
-        $id = participantId($name);
-        setAbsence($id, $today, $status, $note, browserToken(true));
+        $letter = doctorLetterUpload($status, $_FILES['doctor_letter'] ?? []);
+        $database = db();
+        $database->beginTransaction();
+        try {
+            $id = participantId($name);
+            setAbsence($id, $today, $status, $note, browserToken(true));
+            if ($letter !== null) {
+                saveDoctorLetter($id, $today, $letter);
+            }
+            $database->commit();
+        } catch (Throwable $error) {
+            if ($database->inTransaction()) {
+                $database->rollBack();
+            }
+            throw $error;
+        }
+        flash($letter === null ? 'Status kehadiran tersimpan.' : 'Status sakit dan surat dokter tersimpan.');
         $_SESSION['presence_user_id'] = $id;
         redirect('/riwayat');
     }
@@ -107,8 +126,10 @@ try {
             $page = min($lastPage, max(1, (int) field($_GET, 'halaman')));
             $records = query(
                 'SELECT a.id, u.name, a.day, a.status, a.note, a.time_in, a.time_out, a.lat_in, a.lng_in, a.lat_out, a.lng_out,
-                        a.location_in, a.location_out, a.location_source_in, a.location_source_out
+                        a.location_in, a.location_out, a.location_source_in, a.location_source_out,
+                        d.attendance_id AS doctor_letter_id
                  FROM attendance a JOIN users u ON u.id = a.user_id
+                 LEFT JOIN doctor_letters d ON a.status = \'Sakit\' AND d.attendance_id = a.id
                  WHERE a.browser_token = ? ORDER BY a.day DESC, a.id DESC LIMIT 20 OFFSET ?',
                 [$browser, ($page - 1) * 20]
             )->fetchAll();

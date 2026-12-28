@@ -25,6 +25,8 @@ function statusBadge(?string $status): void
     <link rel="stylesheet" href="/assets/app.css">
     <?php if ($view === 'presence'): ?>
         <script src="/assets/presensi.js" defer></script>
+    <?php elseif ($view === 'absence'): ?>
+        <script src="/assets/keterangan.js" defer></script>
     <?php endif ?>
 </head>
 <body class="<?= in_array($view, ['presence', 'history', 'absence'], true) ? 'participant-page' : '' ?>">
