@@ -73,8 +73,9 @@ Jika HTTPS diterminasi di reverse proxy, set `secure_cookie` ke `true` pada `con
 
 ## Cara presensi bekerja
 
-- Halaman `/` adalah form santri. Nama yang baru digunakan otomatis masuk ke daftar santri. Jika nama sama, gunakan nama lengkap yang berbeda agar presensi tiap orang terpisah.
-- Setiap santri punya satu catatan per tanggal. Jam dan hari berasal dari server. Gunakan browser yang sama untuk absen masuk, pulang, dan melihat riwayat. Riwayat dihubungkan ke browser lewat cookie yang berlaku 90 hari. Admin bisa membuka seluruh riwayat lewat rekap.
+- Halaman `/` langsung meminta akses kamera. Jika browser belum membukanya otomatis, ketuk **Buka kamera**. Ambil foto, pilih **Masuk** atau **Pulang**, lalu isi nama lengkap saat presensi pertama. Pencarian alamat berjalan setelah foto diambil.
+- Setelah presensi tersimpan, nama diingat di browser yang sama dan muncul saat presensi berikutnya. Ketuk **Ganti** jika HP dipakai santri lain. Gunakan nama lengkap yang berbeda untuk masing-masing santri.
+- Setiap santri punya satu catatan per tanggal. Gunakan browser yang sama untuk absen masuk, pulang, dan melihat **Riwayat** dari menu atas. Ingatan nama dan akses riwayat berlaku selama cookie perangkat aktif, hingga 90 hari sejak aktivitas presensi terakhir. Admin membuka rekap lengkap lewat `/admin`.
 - Foto masuk dan pulang diberi cap jam, hari, tanggal, serta nama tempat atau alamat. Foto disimpan di MySQL dan dapat dibuka oleh admin atau browser yang mencatatnya. Nama lokasi di riwayat dan rekap harian bisa diklik untuk melihat titik GPS di peta.
 - Rekap harian menampilkan seluruh nama santri. Admin mengatur **Tidak Hadir** di kolom catatan. Entri **Belum tercatat** tidak dihitung sebagai **Tidak Hadir** dalam rekap bulanan.
 

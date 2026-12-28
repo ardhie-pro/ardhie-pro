@@ -59,21 +59,24 @@ try {
         require dirname(__DIR__) . '/app/admin.php';
     }
     if ($path === '/' && $method === 'GET') {
-        $record = false;
-        $name = '';
-        $browser = browserToken();
-        if ($browser !== null && isset($_SESSION['presence_user_id']) && field($_GET, 'peserta') !== 'baru') {
-            $selected = $_SESSION['presence_user_id'];
-            $name = (string) query("SELECT name FROM users WHERE id = ? AND role = 'santri'", [$selected])->fetchColumn();
-            $record = query(
-                'SELECT status, note, time_in, time_out FROM attendance WHERE user_id = ? AND day = ? AND browser_token = ?',
-                [$selected, $today, $browser]
-            )->fetch();
-        }
-        screen('presence', ['title' => 'Presensi', 'now' => $now, 'record' => $record, 'name' => $name]);
+        $participant = rememberedParticipant();
+        $saved = isset($_SESSION['presence_saved']);
+        unset($_SESSION['presence_saved']);
+        screen('presence', ['title' => 'Presensi', 'now' => $now, 'name' => $participant['name'] ?? '', 'saved' => $saved]);
     }
     if ($method === 'POST' && $path === '/lokasi') {
         reverseLocation();
+    }
+    if ($path === '/keterangan') {
+        $back = '/keterangan';
+        if ($method === 'GET') {
+            $participant = rememberedParticipant();
+            $absence = $participant === null ? false : query(
+                "SELECT status, note FROM attendance WHERE user_id = ? AND day = ? AND browser_token = ? AND status IN ('Izin', 'Sakit')",
+                [$participant['id'], $today, browserToken()]
+            )->fetch();
+            screen('absence', ['title' => 'Izin atau sakit', 'today' => $today, 'name' => $participant['name'] ?? '', 'absence' => $absence]);
+        }
     }
     if ($method === 'POST' && in_array($path, ['/presensi', '/keterangan'], true) && field($_POST, 'day') !== $today) {
         throw new InputError('Tanggal sudah berganti. Isi kembali presensi hari ini.');
@@ -92,7 +95,7 @@ try {
         $id = participantId($name);
         setAbsence($id, $today, $status, $note, browserToken(true));
         $_SESSION['presence_user_id'] = $id;
-        redirect('/');
+        redirect('/riwayat');
     }
     if ($method === 'GET' && $path === '/riwayat') {
         $records = [];

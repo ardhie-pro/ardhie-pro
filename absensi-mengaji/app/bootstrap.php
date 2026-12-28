@@ -178,6 +178,8 @@ function browserToken(bool $create = false): ?string
             return null;
         }
         $token = $_SESSION['presence_browser'] ??= bin2hex(random_bytes(32));
+    }
+    if ($create) {
         setcookie('absensi_browser', $token, [
             'expires' => time() + 90 * 86400,
             'path' => '/',

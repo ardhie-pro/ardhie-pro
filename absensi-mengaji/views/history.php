@@ -2,27 +2,32 @@
     <h1>Riwayat presensi</h1>
     <p class="muted">Presensi yang dicatat lewat browser ini.</p>
 </header>
-<section class="card table-card" aria-label="Riwayat absensi">
+<section aria-label="Riwayat absensi">
     <?php if (!$records): ?>
-        <div class="empty"><p>Belum ada presensi yang tercatat.</p><a href="/">Buka presensi hari ini →</a></div>
+        <div class="card empty"><p>Belum ada presensi yang tercatat.</p><a href="/">Buka kamera presensi →</a></div>
     <?php else: ?>
-        <div class="table-scroll" tabindex="0" role="region" aria-label="Tabel riwayat presensi">
-            <table>
-                <thead><tr><th scope="col">Nama santri</th><th scope="col">Tanggal</th><th scope="col">Status</th><th scope="col">Masuk</th><th scope="col">Pulang</th><th scope="col">Catatan</th></tr></thead>
-                <tbody>
-                    <?php foreach ($records as $record): ?>
-                        <tr>
-                            <th scope="row"><?= h($record['name']) ?></th>
-                            <td><?= h(dateLabel($record['day'])) ?></td>
-                            <td><?php statusBadge($record['status']) ?></td>
-                            <td><?php $suffix = 'in'; $event = 'masuk'; require __DIR__ . '/evidence.php' ?></td>
-                            <td><?php $suffix = 'out'; $event = 'pulang'; require __DIR__ . '/evidence.php' ?></td>
-                            <td class="note-cell"><p class="note-text"><?= h($record['note'] !== '' ? $record['note'] : '—') ?></p></td>
-                        </tr>
-                    <?php endforeach ?>
-                </tbody>
-            </table>
-        </div>
+        <ol class="history-list">
+            <?php foreach ($records as $record): ?>
+                <li class="card history-entry">
+                    <header>
+                        <div>
+                            <h2><?= h($record['name']) ?></h2>
+                            <time class="muted" datetime="<?= h($record['day']) ?>"><?= h(dateLabel($record['day'])) ?></time>
+                        </div>
+                        <?php statusBadge($record['status']) ?>
+                    </header>
+                    <?php if ($record['status'] === 'Hadir'): ?>
+                        <dl class="history-events">
+                            <div><dt>Masuk</dt><dd><?php $suffix = 'in'; $event = 'masuk'; require __DIR__ . '/evidence.php' ?></dd></div>
+                            <div><dt>Pulang</dt><dd><?php $suffix = 'out'; $event = 'pulang'; require __DIR__ . '/evidence.php' ?></dd></div>
+                        </dl>
+                    <?php endif ?>
+                    <?php if ($record['note'] !== ''): ?>
+                        <p class="note-text"><?= h($record['note']) ?></p>
+                    <?php endif ?>
+                </li>
+            <?php endforeach ?>
+        </ol>
     <?php endif ?>
 </section>
 <?php if ($lastPage > 1): ?>

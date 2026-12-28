@@ -7,6 +7,22 @@ function evidencePath(int $id, string $event): string
     return '/foto/' . $id . '/' . $event;
 }
 
+function rememberedParticipant(): ?array
+{
+    $browser = browserToken();
+    if ($browser === null) {
+        return null;
+    }
+    $participant = query(
+        'SELECT u.id, u.name
+         FROM attendance a JOIN users u ON u.id = a.user_id
+         WHERE a.browser_token = ?
+         ORDER BY (a.user_id = ?) DESC, a.day DESC, COALESCE(a.time_out, a.time_in) DESC, a.id DESC LIMIT 1',
+        [$browser, $_SESSION['presence_user_id'] ?? 0]
+    )->fetch();
+    return $participant ?: null;
+}
+
 function photoWithStamp(array $upload, DateTimeImmutable $now, string $location, int $source, string $event): string
 {
     if (($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK
@@ -169,7 +185,11 @@ function recordPresence(DateTimeImmutable $now): void
             ? 'Presensi atau keterangan hari ini sudah tercatat.'
             : 'Absen pulang hanya bisa dilakukan sekali dan dari browser yang dipakai saat masuk.');
     }
+    if ($event === 'pulang') {
+        browserToken(true);
+    }
     $_SESSION['presence_user_id'] = $userId;
+    $_SESSION['presence_saved'] = true;
     flash($event === 'masuk' ? 'Absen masuk tersimpan.' : 'Absen pulang tersimpan.');
 }
 

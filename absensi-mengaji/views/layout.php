@@ -27,7 +27,7 @@ function statusBadge(?string $status): void
         <script src="/assets/presensi.js" defer></script>
     <?php endif ?>
 </head>
-<body>
+<body class="<?= in_array($view, ['presence', 'history', 'absence'], true) ? 'participant-page' : '' ?>">
     <header class="topbar">
         <div class="shell topbar-inner">
             <a class="brand" href="<?= isset($user) ? '/admin' : '/' ?>" aria-label="Beranda Absensi Mengaji">
@@ -44,9 +44,8 @@ function statusBadge(?string $status): void
                         <button class="logout" type="submit">Keluar</button>
                     </form>
                 <?php else: ?>
-                    <a href="/" <?= $view === 'presence' ? 'aria-current="page"' : '' ?>>Presensi</a>
+                    <?php if ($view !== 'presence'): ?><a href="/">Presensi</a><?php endif ?>
                     <a href="/riwayat" <?= $view === 'history' ? 'aria-current="page"' : '' ?>>Riwayat</a>
-                    <a href="/admin" <?= $view === 'login' ? 'aria-current="page"' : '' ?>>Admin</a>
                 <?php endif ?>
             </nav>
         </div>

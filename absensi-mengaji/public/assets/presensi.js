@@ -6,35 +6,48 @@ if (form) {
     const video = document.querySelector('#camera-preview');
     const preview = document.querySelector('#photo-preview');
     const placeholder = document.querySelector('#media-placeholder');
+    const cameraStage = document.querySelector('.camera-stage');
     const openCamera = document.querySelector('#open-camera');
     const takePhoto = document.querySelector('#take-photo');
     const nativeCamera = document.querySelector('#native-camera');
     const cameraFile = document.querySelector('#camera-file');
+    const afterPhoto = document.querySelector('#after-photo');
+    const participantStep = document.querySelector('#participant-step');
+    const participantEntry = document.querySelector('#participant-entry');
+    const savedName = document.querySelector('#saved-name');
+    const changeName = document.querySelector('#change-name');
     const getLocation = document.querySelector('#get-location');
     const photoStatus = document.querySelector('#photo-status');
     const locationStatus = document.querySelector('#location-status');
     const send = document.querySelector('#send-presence');
-    const latitude = form.elements.latitude;
-    const longitude = form.elements.longitude;
+    const { latitude, longitude, name, event: presenceType } = form.elements;
+    const autoCamera = form.dataset.autoCamera === '1';
+    const locationLifetime = 5 * 60 * 1000;
     let stream = null;
+    let cameraRequest = 0;
+    let openingCamera = false;
+    let autoPending = autoCamera;
     let photo = null;
     let photoUrl = null;
     let locationTaken = 0;
-    let locationName = '';
-    const locationLifetime = 5 * 60 * 1000;
+    let locationReady = false;
+    let locating = false;
 
     function updateSend() {
-        send.disabled = !photo || !locationName;
+        send.disabled = !photo || !locationReady || !presenceType.value || name.value.trim().length < 2;
     }
 
     function stopCamera() {
-        if (stream) {
-            stream.getTracks().forEach(track => track.stop());
-            stream = null;
-        }
+        cameraRequest += 1;
+        stream?.getTracks().forEach(track => track.stop());
+        stream = null;
         video.srcObject = null;
         video.hidden = true;
         takePhoto.hidden = true;
+        openCamera.hidden = false;
+        preview.hidden = !photo;
+        placeholder.hidden = Boolean(photo);
+        cameraStage.classList.toggle('has-photo', Boolean(photo));
     }
 
     function clearPhoto() {
@@ -43,18 +56,25 @@ if (form) {
         photoUrl = null;
         preview.removeAttribute('src');
         preview.hidden = true;
-        placeholder.hidden = false;
-        openCamera.textContent = 'Buka kamera';
+        cameraStage.classList.remove('has-photo');
+        afterPhoto.hidden = true;
         updateSend();
     }
 
-    function saveFrame(source, width, height) {
-        const scale = Math.min(1, 1280 / Math.max(width, height));
+    function saveFrame(source, width, height, aspect = width / height) {
+        let cropWidth = Math.min(width, height * aspect);
+        let cropHeight = Math.min(height, width / aspect);
+        if (Math.min(cropWidth, cropHeight) < 240) {
+            cropWidth = width;
+            cropHeight = height;
+        }
+        const scale = Math.min(1, 1280 / Math.max(cropWidth, cropHeight));
         const canvas = document.createElement('canvas');
-        canvas.width = Math.round(width * scale);
-        canvas.height = Math.round(height * scale);
+        canvas.width = Math.round(cropWidth * scale);
+        canvas.height = Math.round(cropHeight * scale);
         const context = canvas.getContext('2d', { alpha: false });
-        context.drawImage(source, 0, 0, canvas.width, canvas.height);
+        context.drawImage(source, (width - cropWidth) / 2, (height - cropHeight) / 2, cropWidth, cropHeight,
+            0, 0, canvas.width, canvas.height);
         return new Promise((resolve, reject) => {
             canvas.toBlob(blob => {
                 if (blob) resolve(blob);
@@ -69,49 +89,76 @@ if (form) {
         photoUrl = URL.createObjectURL(blob);
         preview.src = photoUrl;
         preview.hidden = false;
+        cameraStage.classList.add('has-photo');
         placeholder.hidden = true;
-        photoStatus.textContent = 'Foto siap dikirim.';
+        afterPhoto.hidden = false;
+        participantStep.hidden = !presenceType.value;
+        photoStatus.textContent = '';
         openCamera.textContent = 'Ambil ulang foto';
+        if (!locationReady || Date.now() - locationTaken >= locationLifetime) {
+            requestLocation();
+        }
         updateSend();
+        afterPhoto.scrollIntoView({ block: 'nearest' });
     }
 
-    openCamera.addEventListener('click', async () => {
-        clearPhoto();
+    async function startCamera() {
+        if (openingCamera || stream || document.hidden) return;
+        autoPending = false;
+        openingCamera = true;
+        const request = ++cameraRequest;
         openCamera.disabled = true;
+        nativeCamera.hidden = true;
         photoStatus.textContent = 'Membuka kamera…';
         try {
             if (!navigator.mediaDevices?.getUserMedia) throw new Error('Kamera');
-            stream = await navigator.mediaDevices.getUserMedia({
+            const nextStream = await navigator.mediaDevices.getUserMedia({
                 video: { facingMode: { ideal: 'user' }, width: { ideal: 1280 } },
                 audio: false,
             });
+            if (request !== cameraRequest || document.hidden) {
+                nextStream.getTracks().forEach(track => track.stop());
+                return;
+            }
+            stream = nextStream;
             video.srcObject = stream;
+            cameraStage.classList.remove('has-photo');
             video.hidden = false;
+            preview.hidden = true;
             placeholder.hidden = true;
             await video.play();
+            if (request !== cameraRequest) return;
+            clearPhoto();
             takePhoto.hidden = false;
+            openCamera.hidden = true;
             photoStatus.textContent = '';
         } catch {
-            stopCamera();
-            placeholder.hidden = false;
-            nativeCamera.hidden = false;
+            if (request === cameraRequest) {
+                stopCamera();
+                nativeCamera.hidden = false;
+                photoStatus.textContent = window.isSecureContext
+                    ? 'Izinkan kamera di browser atau pilih Kamera HP.'
+                    : 'Buka situs melalui HTTPS agar kamera dan GPS bisa digunakan.';
+            }
+        } finally {
+            openingCamera = false;
             openCamera.disabled = false;
-            photoStatus.textContent = 'Kamera tidak terbuka. Periksa izin kamera atau gunakan kamera perangkat.';
         }
-    });
+    }
+
+    openCamera.addEventListener('click', startCamera);
 
     takePhoto.addEventListener('click', async () => {
-        if (!video.videoWidth) return;
+        if (!stream || !video.videoWidth) return;
         takePhoto.disabled = true;
         try {
-            showPhoto(await saveFrame(video, video.videoWidth, video.videoHeight));
-        } catch {
-            clearPhoto();
-            photoStatus.textContent = 'Foto tidak bisa diproses. Coba lagi.';
-        } finally {
+            const blob = await saveFrame(video, video.videoWidth, video.videoHeight, video.clientWidth / video.clientHeight);
             stopCamera();
+            showPhoto(blob);
+        } catch {
+            photoStatus.textContent = 'Foto belum bisa diproses. Coba ambil ulang.';
+        } finally {
             takePhoto.disabled = false;
-            openCamera.disabled = false;
         }
     });
 
@@ -119,96 +166,122 @@ if (form) {
         const file = cameraFile.files[0];
         if (!file) return;
         stopCamera();
-        clearPhoto();
-        let image;
+        const fileUrl = URL.createObjectURL(file);
         try {
-            image = await createImageBitmap(file);
-            showPhoto(await saveFrame(image, image.width, image.height));
+            const image = new Image();
+            image.src = fileUrl;
+            await image.decode();
+            showPhoto(await saveFrame(image, image.naturalWidth, image.naturalHeight));
         } catch {
-            photoStatus.textContent = 'Foto perangkat tidak bisa dibaca. Coba ambil ulang.';
+            photoStatus.textContent = 'Foto dari kamera HP belum bisa dibaca. Coba ambil ulang.';
         } finally {
-            image?.close();
+            URL.revokeObjectURL(fileUrl);
             cameraFile.value = '';
-            openCamera.disabled = false;
         }
     });
+
+    form.addEventListener('change', event => {
+        if (event.target.name !== 'event') return;
+        participantStep.hidden = false;
+        updateSend();
+    });
+    name.addEventListener('input', updateSend);
+    changeName?.addEventListener('click', () => {
+        savedName.hidden = true;
+        participantEntry.hidden = false;
+        name.focus();
+        name.select();
+    });
+
+    function finishLocation() {
+        locating = false;
+        getLocation.hidden = locationReady;
+        updateSend();
+    }
 
     async function usePosition(position) {
         const lat = position.coords.latitude.toFixed(6);
         const lng = position.coords.longitude.toFixed(6);
         const acquiredAt = Date.now();
-        locationStatus.textContent = 'GPS siap. Mencari alamat jalan…';
+        locationStatus.textContent = 'Mencari alamat jalan…';
+        const controller = new AbortController();
+        const timeout = window.setTimeout(() => controller.abort(), 10000);
         try {
             const response = await fetch('/lokasi', {
                 method: 'POST',
-                body: new URLSearchParams({
-                    csrf: form.elements.csrf.value,
-                    latitude: lat,
-                    longitude: lng,
-                }),
-                signal: AbortSignal.timeout(10000),
+                body: new URLSearchParams({ csrf: form.elements.csrf.value, latitude: lat, longitude: lng }),
+                signal: controller.signal,
             });
             if (response.redirected) throw new Error('Lokasi');
-            const { name, error } = await response.json();
-            if (error) {
-                locationStatus.textContent = error;
+            const address = await response.json();
+            if (address.error) {
+                locationStatus.textContent = address.error;
                 return;
             }
             if (!response.ok) throw new Error('Lokasi');
-            if (!name) {
-                locationStatus.textContent = 'Nama jalan belum ditemukan. Perbarui lokasi GPS dan coba lagi.';
+            if (!address.name) {
+                locationStatus.textContent = 'Nama jalan belum ditemukan. Coba ambil ulang GPS.';
                 return;
             }
             latitude.value = lat;
             longitude.value = lng;
-            locationName = name;
+            locationReady = true;
             locationTaken = acquiredAt;
-            locationStatus.textContent = `Alamat: ${name}`;
+            locationStatus.textContent = address.name;
         } catch {
-            locationStatus.textContent = 'Pencarian lokasi gagal. Periksa koneksi, lalu ambil lokasi lagi.';
+            locationStatus.textContent = 'Alamat belum bisa diambil. Coba lagi.';
         } finally {
-            getLocation.textContent = 'Perbarui lokasi GPS';
-            getLocation.disabled = false;
-            updateSend();
+            window.clearTimeout(timeout);
+            finishLocation();
         }
     }
 
-    getLocation.addEventListener('click', () => {
+    function requestLocation() {
+        if (locating) return;
         if (!window.isSecureContext || !navigator.geolocation) {
-            locationStatus.textContent = 'GPS memerlukan HTTPS atau localhost dan browser yang mendukung lokasi.';
+            locationStatus.textContent = 'GPS memerlukan situs HTTPS dan izin lokasi.';
             return;
         }
         latitude.value = '';
         longitude.value = '';
-        locationName = '';
+        locationReady = false;
+        locating = true;
+        getLocation.hidden = true;
+        locationStatus.textContent = 'Mencari GPS…';
         updateSend();
-        getLocation.disabled = true;
-        locationStatus.textContent = 'Mencari lokasi…';
         navigator.geolocation.getCurrentPosition(usePosition, error => {
             locationStatus.textContent = error.code === 1
-                ? 'Izinkan akses lokasi di browser, lalu coba lagi.'
-                : 'Lokasi belum ditemukan. Aktifkan lokasi perangkat, lalu coba lagi.';
-            getLocation.disabled = false;
+                ? 'Izinkan lokasi di browser, lalu coba lagi.'
+                : 'GPS belum ditemukan. Aktifkan lokasi perangkat, lalu coba lagi.';
+            finishLocation();
         }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
-    });
+    }
 
+    getLocation.addEventListener('click', requestLocation);
     form.addEventListener('submit', event => {
-        if (!photo || !locationName || Date.now() - locationTaken > locationLifetime) {
+        if (send.disabled) {
             event.preventDefault();
-            latitude.value = '';
-            longitude.value = '';
-            locationName = '';
-            locationStatus.textContent = 'Ambil ulang lokasi GPS untuk mengirim presensi.';
-            updateSend();
+            return;
+        }
+        if (Date.now() - locationTaken >= locationLifetime) {
+            event.preventDefault();
+            requestLocation();
             return;
         }
         send.disabled = true;
         send.textContent = 'Menyimpan…';
     });
-
     form.addEventListener('formdata', event => {
         if (photo) event.formData.set('photo', photo, 'presensi.jpg');
     });
 
     window.addEventListener('pagehide', stopCamera);
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden && (openingCamera || stream)) stopCamera();
+        if (!document.hidden && autoPending) startCamera();
+    });
+    window.addEventListener('pageshow', event => {
+        if (event.persisted && autoCamera && !photo) startCamera();
+    });
+    if (autoCamera) startCamera();
 }
